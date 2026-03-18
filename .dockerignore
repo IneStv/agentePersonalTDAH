@@ -1,0 +1,7 @@
+.git
+.gitignore
+readme.md
+.venv
+.env
+.env.example
+docs/
