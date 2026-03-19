@@ -1,14 +1,13 @@
-
-# Schemas Pydantic para validación
+# EventService.py - Servicio para manejar eventos en la aplicación
 from datetime import datetime
-
+from app.models.event import Event
 from pydantic import BaseModel, ConfigDict
 
-
+# Schemas Pydantic para validación
 class EventCreate(BaseModel):
     title: str
     description: str | None = None
-    start_time: datetime | None = None
+    start_time: datetime
     end_time: datetime | None = None
     event_type: int | None = None
     public: bool = True
@@ -23,7 +22,7 @@ class EventResponse(BaseModel):
     id: int
     title: str
     description: str | None
-    start_time: datetime | None
+    start_time: datetime
     end_time: datetime | None
     event_type: int | None
     public: bool
@@ -39,7 +38,6 @@ class EventResponse(BaseModel):
     
 def createEvent(EventCreate: EventCreate, db):
     """Crea un nuevo evento, los subtipos, estados y repeticiones deben existir previamente"""
-    from app.models.event import Event
     db_event = Event(
         title=EventCreate.title,
         description=EventCreate.description,
@@ -58,3 +56,35 @@ def createEvent(EventCreate: EventCreate, db):
     db.commit()
     db.refresh(db_event)
     return EventResponse.model_validate(db_event)
+
+def getEvent(event_id: int, db):
+    """Obtiene un evento por su ID"""
+    db_event = db.query(Event).filter(Event.id == event_id, Event.start_time != None).first()
+    if db_event is None:
+        return None
+    return EventResponse.model_validate(db_event)
+
+def updateEvent(event_id: int, event_data: EventCreate, db):
+    """Actualiza un evento por su ID"""
+    db_event = db.query(Event).filter(Event.id == event_id).first()
+    if db_event is None:
+        return None
+    for key, value in event_data.model_dump(exclude_unset=True).items():
+        setattr(db_event, key, value)
+    db.commit()
+    db.refresh(db_event)
+    return EventResponse.model_validate(db_event)
+
+def deleteEvent(event_id: int, db):
+    """Elimina un evento por su ID"""
+    db_event = db.query(Event).filter(Event.id == event_id).first()
+    if db_event is None:
+        return None
+    db.delete(db_event)
+    db.commit()
+    return True
+
+def listEvents(skip: int, limit: int, db):
+    """Lista todos los eventos dentro del rango"""
+    db_events = db.query(Event).filter(Event.start_time != None).offset(skip).limit(limit).all()
+    return [EventResponse.model_validate(event) for event in db_events]

@@ -10,6 +10,10 @@ def registerExtras(mcp: FastMCP) -> FastMCP:
     def complejo(a: int, b: int) -> int:
         """Realiza un calculo complejo de dos números enteros."""
         return a + b
+    
+    @mcp.resource(uri = "resource://recursoExtra", name="recursoExtra")
+    def recursoExtra():
+        return {"message": "Este es un recurso extra"}
 
 
     return mcp

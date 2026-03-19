@@ -1,18 +1,62 @@
 """
 CRUD  de eventos
 """
-
 from fastapi import APIRouter, Depends, HTTPException
+#from httpx import delete
+from pydantic import BaseModel
+#from pytest import skip
 from sqlalchemy.orm import Session
+#from websockets import route
 
 from app.core.database import get_db
-from app.services.eventService import createEvent, EventCreate
+import app.services.eventService as eventService
 
 router = APIRouter(prefix="/events", tags=["events"])
 
+class ListResponse(BaseModel):
+    events: list[eventService.EventResponse]
+    skip: int
+    limit: int
 
-@router.post("/", response_model=EventCreate, status_code=201)
-def create_event(event: EventCreate, db: Session = Depends(get_db)):
-    """Crea un nuevo evento, los subtipos, estados y repeticiones deben existir previamente"""
-    db_event = createEvent(event, db) # Hay que gestionar la comprobación de que los subtipos, estados y repeticiones existen previamente
+@router.post("/", response_model=eventService.EventResponse, status_code=201, operation_id="create_event")
+def create_event(event: eventService.EventCreate, db: Session = Depends(get_db)) -> eventService.EventResponse:
+    """Crea un nuevo evento, los subtipos, estados y repeticiones deben existir previamente, debe tener fecha de inicio"""
+    db_event = eventService.createEvent(event, db) # Hay que gestionar la comprobación de que los subtipos, estados y repeticiones existen previamente
     return db_event
+
+@router.get("/{event_id}", response_model=eventService.EventResponse, operation_id="read_event_by_id")
+def read_event(event_id: int, db: Session = Depends(get_db)) -> eventService.EventResponse:
+    """Obtiene un evento por su ID"""
+    db_event = eventService.getEvent(event_id, db)
+    if db_event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return db_event
+
+@router.put("/{event_id}", response_model=eventService.EventResponse, operation_id="update_event_by_id")
+def update_event(event_id: int, event: eventService.EventCreate, db: Session = Depends(get_db)) -> eventService.EventResponse:
+    """Actualiza un evento por su ID"""
+    db_event = eventService.updateEvent(event_id, event, db)
+    if db_event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return db_event
+
+@router.delete("/{event_id}", status_code=204, operation_id="delete_event_by_id")
+def delete_event(event_id: int, db: Session = Depends(get_db)):
+    """Elimina un evento por su ID"""
+    # Aquí se debería implementar la lógica para eliminar el evento
+    deleted = eventService.deleteEvent(event_id, db)
+    if deleted is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    else: 
+        return {"detail": "Event deleted successfully"}
+    
+
+@router.get("/", response_model=ListResponse, operation_id="list_events_with_pagination")
+def list_events(skip: int = 0, limit: int = 10, db: Session = Depends(get_db)) -> ListResponse:
+    """Lista todos los eventos"""
+    # Aquí se debería implementar la lógica para listar todos los eventos
+    db_events = eventService.listEvents(skip, limit, db) # Hay que implementar esta función en el servicio
+    if db_events is None:
+        raise HTTPException(status_code=404, detail="No events found")
+    else:
+        return ListResponse(events=db_events, skip=skip, limit=limit)  

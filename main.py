@@ -14,33 +14,15 @@ import app.models as models
 # Cargar variables de entorno
 load_dotenv()
 
-# Crear las tablas en la base de datos (en producción, usa Alembic)
-# Base.metadata.create_all(bind=engine)  # Descomenta para crear tablas automáticamente
-
 # Generar servidor MCP desde la aplicación FastAPI
 mcp = FastMCP.from_fastapi(
     app=fastapi_app,
     name="Personal Agent MCP",
-    route_maps=[
-        # GET with path params → ResourceTemplates
-        RouteMap(
-            methods=["GET"], 
-            pattern=r".*\{.*\}.*", 
-            mcp_type=MCPType.RESOURCE_TEMPLATE
-        ),
-        # Other GETs → Resources
-        RouteMap(
-            methods=["GET"], 
-            pattern=r".*", 
-            mcp_type=MCPType.RESOURCE
-        ),
-        # POST/PUT/DELETE → Tools (default)
-    ],
 )
 registerExtras(mcp)  # Registrar herramientas adicionales en MCP
 
 # Ruta para herramientas MCP 
-mcp_app = mcp.http_app(path='/mcp')
+mcp_app = mcp.http_app(path='/mcp',transport="streamable-http")
 
 #Crear una aplicación combinada que incluye ambas rutas
 app = FastAPI(
@@ -75,12 +57,15 @@ def init():
     # Cambiar a usar servicios para insertar datos por defecto
     from sqlalchemy.orm import Session
     db = Session(bind=engine)
+    print("Insertando estados por defecto...")
     for status in default_statuses:
         if not db.query(models.EventStatus).filter_by(name=status["name"]).first():
             db.add(models.EventStatus(**status))
+    print("Insertando tipos por defecto...")
     for etype in default_types:
         if not db.query(models.EventType).filter_by(name=etype["name"]).first():
             db.add(models.EventType(**etype))
+    print("Insertando repeticiones por defecto...")
     for repetition in default_repetitions:
         if not db.query(models.Repetition).filter_by(name=repetition["name"]).first():
             db.add(models.Repetition(**repetition))
@@ -95,8 +80,12 @@ if __name__ == "__main__":
     print(f"Inicializando base de datos...")
     init()
     print(f"✅ Base de datos inicializada con tablas y datos por defecto")
-
-    print(f"🌐 Servidor: http://{settings.APP_HOST}:{settings.APP_PORT}")
-    print(f"📚 Documentación: http://{settings.APP_HOST}:{settings.APP_PORT}/docs")
-    print(f"🔧 MCP disponible en: http://{settings.APP_HOST}:{settings.APP_PORT}/mcp")
+    # Si es settings.APP_HOST es 0.0.0.0 mostrar localhost
+    if settings.APP_HOST == "0.0.0.0":
+        display_host = "localhost"
+    else:
+        display_host = settings.APP_HOST
+    print(f"🌐 Servidor: http://{display_host}:{settings.APP_PORT}")
+    print(f"📚 Documentación: http://{display_host}:{settings.APP_PORT}/docs")
+    print(f"🔧 MCP disponible en: http://{display_host}:{settings.APP_PORT}/mcp")
     uvicorn.run(app, host=settings.APP_HOST, port=settings.APP_PORT)
