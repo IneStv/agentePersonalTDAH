@@ -55,7 +55,7 @@ def delete_event(event_id: int, db: Session = Depends(get_db)):
 def list_events(skip: int = 0, limit: int = 10, db: Session = Depends(get_db)) -> ListResponse:
     """Lista todos los eventos"""
     # Aquí se debería implementar la lógica para listar todos los eventos
-    db_events = eventService.listEvents(skip, limit, db) # Hay que implementar esta función en el servicio
+    db_events = eventService.listEvents(skip, limit, db)
     if db_events is None:
         raise HTTPException(status_code=404, detail="No events found")
     else:

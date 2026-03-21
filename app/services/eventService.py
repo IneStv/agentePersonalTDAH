@@ -35,9 +35,20 @@ class EventResponse(BaseModel):
     
     model_config = ConfigDict(
         from_attributes=True)
+
+class EventException(Exception):
+    """Excepción personalizada para errores relacionados con eventos"""
+    pass
+
+def validateEvent(event: EventCreate):
+    """Valida los datos de un evento antes de crear o actualizar"""
+    if event.end_time and event.end_time < event.start_time:
+        raise EventException("La fecha de finalización no puede ser anterior a la fecha de inicio.")
     
 def createEvent(EventCreate: EventCreate, db):
     """Crea un nuevo evento, los subtipos, estados y repeticiones deben existir previamente"""
+    validateEvent(EventCreate)
+    
     db_event = Event(
         title=EventCreate.title,
         description=EventCreate.description,
@@ -66,6 +77,7 @@ def getEvent(event_id: int, db):
 
 def updateEvent(event_id: int, event_data: EventCreate, db):
     """Actualiza un evento por su ID"""
+    validateEvent(event_data)
     db_event = db.query(Event).filter(Event.id == event_id).first()
     if db_event is None:
         return None
