@@ -2,15 +2,40 @@ print("\n=== Tests Estados ===")
 
 from app.models.event import EventStatus
 
+from app.services.eventStatusService import EventStatusCreate, createEventStatus, getEventStatusById, getAllEventStatuses, updateEventStatus
 
-def test_event_status_crud(db_session):
-    s1 = EventStatus(name="Open", position=1)
-    s2 = EventStatus(name="Closed", position=2)
-    db_session.add_all([s1, s2])
-    db_session.commit()
+def create_test_event_status(db_session, name="Test Status"):
+    """Función auxiliar para crear un estado de evento de prueba"""
+    es_in = EventStatusCreate(name=name)
+    return createEventStatus(es_in, db_session)
 
-    assert db_session.query(EventStatus).count() == 2
 
-    fetched = db_session.query(EventStatus).filter_by(position=1).first()
+def test_create_event_status(db_session):
+    # Crear
+    es_in = EventStatusCreate(name="Test Status")
+    es_out = createEventStatus(es_in, db_session)
+    assert es_out.id is not None
+    assert es_out.name == "Test Status"
+
+def test_get_event_status(db_session):
+    es_out = create_test_event_status(db_session)
+    # Obtener
+    fetched = getEventStatusById(es_out.id, db_session)
     assert fetched is not None
-    assert fetched.name == "Open"
+    assert fetched.name == "Test Status"
+
+def test_update_event_status(db_session):
+    es_out = create_test_event_status(db_session)
+    # Actualizar
+    es_update = EventStatusCreate(name="Updated Status")
+    updated = updateEventStatus(es_out.id, es_update, db_session)
+    assert updated is not None
+    assert updated.name == "Updated Status"
+
+def test_list_event_statuses(db_session):
+    # Crear varios estados de evento
+    create_test_event_status(db_session)
+    create_test_event_status(db_session)
+    # Listar
+    statuses = getAllEventStatuses(db_session)
+    assert len(statuses) >= 2

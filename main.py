@@ -72,9 +72,9 @@ def init():
     db.commit()
 
 if __name__ == "__main__":
-    # - API Regular: http://localhost:8000/
+    # - API Regular: http://localhost:8000/api/
     # - MCP para LLMs: http://localhost:8000/mcp/
-    # - Documentación API: http://localhost:8000/docs
+    # - Documentación API: http://localhost:8000/api/docs
     print(f"🚀 Iniciando {settings.APP_NAME}")
     print(f"📊 Base de datos: {settings.POSTGRES_SERVER}:{settings.POSTGRES_PORT}/{settings.POSTGRES_DB}")
     print(f"Inicializando base de datos...")
@@ -85,7 +85,7 @@ if __name__ == "__main__":
         display_host = "localhost"
     else:
         display_host = settings.APP_HOST
-    print(f"🌐 Servidor: http://{display_host}:{settings.APP_PORT}")
+    print(f"🌐 API: http://{display_host}:{settings.APP_PORT}{settings.API_PREFIX}")
     print(f"📚 Documentación: http://{display_host}:{settings.APP_PORT}/docs")
     print(f"🔧 MCP disponible en: http://{display_host}:{settings.APP_PORT}/mcp")
     uvicorn.run(app, host=settings.APP_HOST, port=settings.APP_PORT)

@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     def CORS_ORIGINS_LIST(self) -> list[str]:
         """Convierte el string de CORS a una lista"""
         return [origin.strip() for origin in self.BACKEND_CORS_ORIGINS.split(",")]
+    
+    API_PREFIX: str = "/api"
 
 
 # Instancia global de configuración

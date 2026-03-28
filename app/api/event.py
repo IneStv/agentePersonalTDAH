@@ -2,18 +2,14 @@
 CRUD  de eventos
 """
 from fastapi import APIRouter, Depends, HTTPException
-#from httpx import delete
 from pydantic import BaseModel
-#from pytest import skip
 from sqlalchemy.orm import Session
-#from websockets import route
-
 from app.core.database import get_db
 import app.services.eventService as eventService
 
 router = APIRouter(prefix="/events", tags=["events"])
 
-class ListResponse(BaseModel):
+class ListEventsResponse(BaseModel):
     events: list[eventService.EventResponse]
     skip: int
     limit: int
@@ -55,11 +51,14 @@ def delete_event(event_id: int, db: Session = Depends(get_db)):
         return {"detail": "Event deleted successfully"}
     
 
-@router.get("/", response_model=ListResponse, operation_id="list_events_with_pagination")
-def list_events(skip: int = 0, limit: int = 10, db: Session = Depends(get_db)) -> ListResponse:
+@router.get("/", response_model=ListEventsResponse, operation_id="list_events_with_pagination")
+def list_events(skip: int = 0, limit: int = 10, db: Session = Depends(get_db)) -> ListEventsResponse:
     """Lista todos los eventos"""
-    db_events = eventService.listEvents(skip, limit, db)
+    try:
+        db_events = eventService.listEvents(skip, limit, db)
+    except eventService.EventException as e:
+        raise HTTPException(status_code=400, detail=str(e))
     if db_events is None:
         raise HTTPException(status_code=404, detail="No events found")
     else:
-        return ListResponse(events=db_events, skip=skip, limit=limit)  
+        return ListEventsResponse(events=db_events, skip=skip, limit=limit)  

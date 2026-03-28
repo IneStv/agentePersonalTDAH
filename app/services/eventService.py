@@ -98,5 +98,7 @@ def deleteEvent(event_id: int, db):
 
 def listEvents(skip: int, limit: int, db):
     """Lista todos los eventos dentro del rango"""
+    if skip < 0 or limit <= 0:
+        raise EventException("Los parámetros de paginación no son válidos.")
     db_events = db.query(Event).filter(Event.start_time != None).offset(skip).limit(limit).all()
     return [EventResponse.model_validate(event) for event in db_events]
