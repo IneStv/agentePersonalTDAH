@@ -20,7 +20,12 @@ class ListResponse(BaseModel):
 
 @router.post("/", response_model=eventService.EventResponse, status_code=201, operation_id="create_event")
 def create_event(event: eventService.EventCreate, db: Session = Depends(get_db)) -> eventService.EventResponse:
-    """Crea un nuevo evento, los subtipos, estados y repeticiones deben existir previamente, debe tener fecha de inicio"""
+    """
+        Crea un nuevo evento, los subtipos, estados y repeticiones deben existir previamente, debe tener fecha de inicio.  
+        El formato de la fecha debe ser ISO 8601, por ejemplo: "2024-01-01T10:00:00Z"  
+        Representa un suceso con inicio y final definido que se quiere registrar en el calendario  
+        Repeticion del evento indica si el evento se repite en el tiempo  
+    """
     db_event = eventService.createEvent(event, db) # Hay que gestionar la comprobación de que los subtipos, estados y repeticiones existen previamente
     return db_event
 
@@ -43,7 +48,6 @@ def update_event(event_id: int, event: eventService.EventCreate, db: Session = D
 @router.delete("/{event_id}", status_code=204, operation_id="delete_event_by_id")
 def delete_event(event_id: int, db: Session = Depends(get_db)):
     """Elimina un evento por su ID"""
-    # Aquí se debería implementar la lógica para eliminar el evento
     deleted = eventService.deleteEvent(event_id, db)
     if deleted is None:
         raise HTTPException(status_code=404, detail="Event not found")
@@ -54,7 +58,6 @@ def delete_event(event_id: int, db: Session = Depends(get_db)):
 @router.get("/", response_model=ListResponse, operation_id="list_events_with_pagination")
 def list_events(skip: int = 0, limit: int = 10, db: Session = Depends(get_db)) -> ListResponse:
     """Lista todos los eventos"""
-    # Aquí se debería implementar la lógica para listar todos los eventos
     db_events = eventService.listEvents(skip, limit, db)
     if db_events is None:
         raise HTTPException(status_code=404, detail="No events found")

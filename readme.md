@@ -32,6 +32,10 @@ API personal con integración de MCP (Model Context Protocol) y base de datos Po
    docker-compose down
    ```
 
+6. **Ejectura tests:**
+   ``bash
+   docker run --rm agentepersonal-app pytest
+   ```
 ### Con Docker (Manual - No recomendado)
 
 ```bash
