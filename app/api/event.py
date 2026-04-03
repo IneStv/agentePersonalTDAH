@@ -34,7 +34,7 @@ def read_event(event_id: int, db: Session = Depends(get_db)) -> eventService.Eve
     return db_event
 
 @router.put("/{event_id}", response_model=eventService.EventResponse, operation_id="update_event_by_id")
-def update_event(event_id: int, event: eventService.EventCreate, db: Session = Depends(get_db)) -> eventService.EventResponse:
+def update_event(event_id: int, event: eventService.EventUpdate, db: Session = Depends(get_db)) -> eventService.EventResponse:
     """Actualiza un evento por su ID"""
     db_event = eventService.updateEvent(event_id, event, db)
     if db_event is None:
@@ -53,7 +53,7 @@ def delete_event(event_id: int, db: Session = Depends(get_db)):
 
 @router.get("/", response_model=ListEventsResponse, operation_id="list_events_with_pagination")
 def list_events(skip: int = 0, limit: int = 10, db: Session = Depends(get_db)) -> ListEventsResponse:
-    """Lista todos los eventos"""
+    """Lista todos los eventos, limit debe ser una valor mayor a 0"""
     try:
         db_events = eventService.listEvents(skip, limit, db)
     except eventService.EventException as e:

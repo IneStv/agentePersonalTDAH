@@ -4,7 +4,7 @@ Modelos de eventos/tareas, incluyendo tipos de eventos, estados y repeticiones.
 
 from datetime import datetime
 from sqlalchemy import ForeignKey, Integer, String, DateTime, Boolean, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 import enum
 from sqlalchemy import Enum as SqlEnum
@@ -18,14 +18,22 @@ class Event(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     start_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     end_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    event_type: Mapped[int | None] = mapped_column(Integer, ForeignKey("event_types.id"), nullable=True)
+    
+    type_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("event_types.id"), nullable=True)
+    type: Mapped["EventType"] = relationship("EventType", back_populates="events")
+
     public: Mapped[bool] = mapped_column(Boolean, default=True)
     show_in_tasks: Mapped[bool] = mapped_column(Boolean, default=False)
     color: Mapped[str | None] = mapped_column(String(7), nullable=True, default="#ffffff")
     important: Mapped[bool] = mapped_column(Boolean, default=False)
-    status: Mapped[int | None] = mapped_column(Integer, ForeignKey("event_statuses.id"), nullable=True)
+
+    status_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("event_statuses.id"), nullable=True)
+    status: Mapped["EventStatus"] = relationship("EventStatus", back_populates="events")
+
     notification: Mapped[bool] = mapped_column(Boolean, default=False)
-    repetition: Mapped[int | None] = mapped_column(Integer, ForeignKey("repetitions.id"), nullable=True)
+
+    repetition_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("repetitions.id"), nullable=True)
+    repetition: Mapped["Repetition"] = relationship("Repetition", back_populates="events")
 
     def __repr__(self):
         if not self.isTask():
@@ -52,6 +60,7 @@ class EventType(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     color: Mapped[str | None] = mapped_column(String(7), nullable=True, default="#ffffff")
     effect: Mapped[EffectEnum | None] = mapped_column(SqlEnum(EffectEnum), nullable=True, default=EffectEnum.none)
+    events: Mapped[list["Event"]] = relationship("Event", back_populates="type")
 
     def __repr__(self):
         return f"<EventType(id={self.id}, name='{self.name}', color='{self.color}', effect='{self.effect}')>"
@@ -63,6 +72,7 @@ class EventStatus(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(50), nullable=False)
     position: Mapped[int] = mapped_column(Integer, nullable=False, unique=True)
+    events: Mapped[list["Event"]] = relationship("Event", back_populates="status")
 
     def __repr__(self):
         return f"<EventStatus(id={self.id}, name='{self.name}', position={self.position})>"
@@ -73,6 +83,7 @@ class Repetition(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(30), nullable=False)
+    events: Mapped[list["Event"]] = relationship("Event", back_populates="repetition")
 
     def __repr__(self):
         return f"<Repetition(id={self.id}, name='{self.name}')>"

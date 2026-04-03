@@ -8,6 +8,7 @@ from app.services.eventService import (
     updateEvent,
     deleteEvent,
     EventCreate,
+    EventUpdate
 )
 
 def create_test_event(db_session):
@@ -36,7 +37,7 @@ def test_get_event(db_session):
 def test_update_event(db_session):
     ev_out = create_test_event(db_session)
     # Actualizar
-    ev_update = EventCreate(title="Updated Title", start_time=ev_out.start_time)
+    ev_update = EventUpdate(title="Updated Title", start_time=ev_out.start_time)
     updated = updateEvent(ev_out.id, ev_update, db_session)
     assert updated is not None
     assert updated.title == "Updated Title"

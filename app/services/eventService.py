@@ -2,6 +2,8 @@
 from datetime import datetime
 from app.models.event import Event
 from pydantic import BaseModel, ConfigDict
+from typing import Any
+from app.services.eventStatusService import EventStatusResponse
 
 # Schemas Pydantic para validación
 class EventCreate(BaseModel):
@@ -9,14 +11,28 @@ class EventCreate(BaseModel):
     description: str | None = None
     start_time: datetime
     end_time: datetime | None = None
-    event_type: int | None = None
+    type_id: int | None = None
     public: bool = True
     show_in_tasks: bool = False
     color: str | None = "#ffffff"
     important: bool = False
-    status: int | None = None
+    status_id: int | None = None
     notification: bool = False
-    repetition: int | None = None
+    repetition_id: int | None = None
+
+class EventUpdate(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    start_time: datetime | None = None
+    end_time: datetime | None = None
+    type_id: int | None = None
+    public: bool | None = None
+    show_in_tasks: bool | None = None
+    color: str | None = None
+    important: bool | None = None
+    status_id: int | None = None
+    notification: bool | None = None
+    repetition_id: int | None = None
 
 class EventResponse(BaseModel):
     id: int
@@ -24,14 +40,14 @@ class EventResponse(BaseModel):
     description: str | None
     start_time: datetime
     end_time: datetime | None
-    event_type: int | None
+    type_id: int | None
     public: bool
     show_in_tasks: bool
     color: str | None
     important: bool
-    status: int | None
+    status: EventStatusResponse | None
     notification: bool
-    repetition: int | None
+    repetition_id: int | None
     
     model_config = ConfigDict(
         from_attributes=True)
@@ -40,8 +56,11 @@ class EventException(Exception):
     """Excepción personalizada para errores relacionados con eventos"""
     pass
 
-def validateEvent(event: EventCreate):
+def validateEvent(event: EventCreate | EventUpdate):
     """Valida los datos de un evento antes de crear o actualizar"""
+    if not event.start_time or not event.end_time:# Habria que obtener el original y comprar
+        return
+    
     if event.end_time and event.end_time < event.start_time:
         raise EventException("La fecha de finalización no puede ser anterior a la fecha de inicio.")
     
@@ -54,14 +73,14 @@ def createEvent(EventCreate: EventCreate, db):
         description=EventCreate.description,
         start_time=EventCreate.start_time,
         end_time=EventCreate.end_time,
-        event_type=EventCreate.event_type,
+        type_id=EventCreate.type_id,
         public=EventCreate.public,
         show_in_tasks=EventCreate.show_in_tasks,
         color=EventCreate.color,
         important=EventCreate.important,
-        status=EventCreate.status,
+        status_id=EventCreate.status_id,
         notification=EventCreate.notification,
-        repetition=EventCreate.repetition
+        repetition_id=EventCreate.repetition_id
     )
     db.add(db_event)
     db.commit()
@@ -75,7 +94,7 @@ def getEvent(event_id: int, db):
         return None
     return EventResponse.model_validate(db_event)
 
-def updateEvent(event_id: int, event_data: EventCreate, db):
+def updateEvent(event_id: int, event_data: EventUpdate, db):
     """Actualiza un evento por su ID"""
     validateEvent(event_data)
     db_event = db.query(Event).filter(Event.id == event_id).first()
