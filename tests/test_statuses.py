@@ -2,7 +2,7 @@ print("\n=== Tests Estados ===")
 
 from app.models.event import EventStatus
 
-from app.services.eventStatusService import EventStatusCreate, createEventStatus, getEventStatusById, getAllEventStatuses, updateEventStatus
+from app.services.eventStatusService import EventStatusCreate,EventStatusUpdate, createEventStatus, getEventStatusById, getAllEventStatuses, updateEventStatus
 
 def create_test_event_status(db_session, name="Test Status"):
     """Función auxiliar para crear un estado de evento de prueba"""
@@ -27,7 +27,7 @@ def test_get_event_status(db_session):
 def test_update_event_status(db_session):
     es_out = create_test_event_status(db_session)
     # Actualizar
-    es_update = EventStatusCreate(name="Updated Status")
+    es_update = EventStatusUpdate(name="Updated Status")
     updated = updateEventStatus(es_out.id, es_update, db_session)
     assert updated is not None
     assert updated.name == "Updated Status"

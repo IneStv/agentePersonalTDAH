@@ -64,7 +64,7 @@ def validateEvent(event: EventCreate | EventUpdate):
     if event.end_time and event.end_time < event.start_time:
         raise EventException("La fecha de finalización no puede ser anterior a la fecha de inicio.")
     
-def createEvent(EventCreate: EventCreate, db):
+def createEvent(EventCreate: EventCreate, db) -> EventResponse:
     """Crea un nuevo evento, los subtipos, estados y repeticiones deben existir previamente"""
     validateEvent(EventCreate)
     
@@ -87,14 +87,14 @@ def createEvent(EventCreate: EventCreate, db):
     db.refresh(db_event)
     return EventResponse.model_validate(db_event)
 
-def getEvent(event_id: int, db):
+def getEvent(event_id: int, db) -> EventResponse | None:
     """Obtiene un evento por su ID"""
     db_event = db.query(Event).filter(Event.id == event_id, Event.start_time != None).first()
     if db_event is None:
         return None
     return EventResponse.model_validate(db_event)
 
-def updateEvent(event_id: int, event_data: EventUpdate, db):
+def updateEvent(event_id: int, event_data: EventUpdate, db) -> EventResponse | None:
     """Actualiza un evento por su ID"""
     validateEvent(event_data)
     db_event = db.query(Event).filter(Event.id == event_id).first()
@@ -106,16 +106,16 @@ def updateEvent(event_id: int, event_data: EventUpdate, db):
     db.refresh(db_event)
     return EventResponse.model_validate(db_event)
 
-def deleteEvent(event_id: int, db):
+def deleteEvent(event_id: int, db) -> bool:
     """Elimina un evento por su ID"""
     db_event = db.query(Event).filter(Event.id == event_id).first()
     if db_event is None:
-        return None
+        return False
     db.delete(db_event)
     db.commit()
     return True
 
-def listEvents(skip: int, limit: int, db):
+def listEvents(skip: int, limit: int, db) -> list[EventResponse]:
     """Lista todos los eventos dentro del rango"""
     if skip < 0 or limit <= 0:
         raise EventException("Los parámetros de paginación no son válidos.")
