@@ -3,7 +3,9 @@ from datetime import datetime
 from app.models.event import Event
 from pydantic import BaseModel, ConfigDict
 from typing import Any
+from app.services.eventRepetitionService import EventRepetitionResponse, calculateExtraRepetition
 from app.services.eventStatusService import EventStatusResponse
+from app.services.eventTypeService import EventTypeResponse
 
 # Schemas Pydantic para validación
 class EventCreate(BaseModel):
@@ -40,14 +42,14 @@ class EventResponse(BaseModel):
     description: str | None
     start_time: datetime
     end_time: datetime | None
-    type_id: int | None
+    type: EventTypeResponse | None
     public: bool
     show_in_tasks: bool
     color: str | None
     important: bool
     status: EventStatusResponse | None
     notification: bool
-    repetition_id: int | None
+    repetition_id: EventRepetitionResponse | None
     
     model_config = ConfigDict(
         from_attributes=True)
@@ -67,6 +69,7 @@ def validateEvent(event: EventCreate | EventUpdate):
 def createEvent(EventCreate: EventCreate, db) -> EventResponse:
     """Crea un nuevo evento, los subtipos, estados y repeticiones deben existir previamente"""
     validateEvent(EventCreate)
+    extra_repetition = calculateExtraRepetition(EventCreate.start_time, EventCreate.repetition_id)
     
     db_event = Event(
         title=EventCreate.title,
@@ -80,7 +83,8 @@ def createEvent(EventCreate: EventCreate, db) -> EventResponse:
         important=EventCreate.important,
         status_id=EventCreate.status_id,
         notification=EventCreate.notification,
-        repetition_id=EventCreate.repetition_id
+        repetition_id=EventCreate.repetition_id,
+        extraRepeticion=extra_repetition
     )
     db.add(db_event)
     db.commit()
@@ -102,6 +106,13 @@ def updateEvent(event_id: int, event_data: EventUpdate, db) -> EventResponse | N
         return None
     for key, value in event_data.model_dump(exclude_unset=True).items():
         setattr(db_event, key, value)
+    
+    #Recalcular la información adicional de la repetición si se ha modificado la fecha de inicio o la repetición
+    if event_data.start_time or event_data.repetition_id:
+        start_time = event_data.start_time if event_data.start_time else db_event.start_time
+        repetition_id = event_data.repetition_id if event_data.repetition_id else db_event.repetition_id
+        db_event.extraRepeticion = calculateExtraRepetition(start_time, repetition_id)
+
     db.commit()
     db.refresh(db_event)
     return EventResponse.model_validate(db_event)
@@ -119,5 +130,5 @@ def listEvents(skip: int, limit: int, db) -> list[EventResponse]:
     """Lista todos los eventos dentro del rango"""
     if skip < 0 or limit <= 0:
         raise EventException("Los parámetros de paginación no son válidos.")
-    db_events = db.query(Event).filter(Event.start_time != None).offset(skip).limit(limit).all()
+    db_events = db.query(Event).filter(Event.start_time != None).order_by(Event.id).offset(skip).limit(limit).all()
     return [EventResponse.model_validate(event) for event in db_events]

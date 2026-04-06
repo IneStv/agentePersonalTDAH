@@ -35,6 +35,8 @@ class Event(Base):
     repetition_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("repetitions.id"), nullable=True)
     repetition: Mapped["Repetition"] = relationship("Repetition", back_populates="events")
 
+    extraRepeticion: Mapped[str | None] = mapped_column(String(6), nullable=True)  # Campo extra para información adicional oculta de la repeticion
+    # Si es semanal guarda el dia de la semana 0-6, si es mensual el día del mes 1-31, si es anual el día y mes ej. 15/06 o 01/01.
     def __repr__(self):
         if not self.isTask():
             return  f"<Event(id={self.id}, title='{self.title}', start_time='{self.start_time}')>"

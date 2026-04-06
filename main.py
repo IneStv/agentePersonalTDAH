@@ -10,6 +10,7 @@ from fastmcp.server.providers.openapi import RouteMap, MCPType
 from app.core.config import settings
 from app.core.database import engine, Base
 import app.models as models
+from app.services.eventRepetitionService import createAllRepetitions
 
 # Cargar variables de entorno
 load_dotenv()
@@ -47,13 +48,6 @@ def init():
     default_types = [
         {"name": "Personal", "color": "#ff0000", "effect": "none"}
     ]
-    default_repetitions = [
-        {"name": "Diaria", "id": 0},
-        {"name": "Diaria sin fin de semana", "id": 1},
-        {"name": "Semanal", "id": 2},
-        {"name": "Mensual", "id": 3},
-        {"name": "Anual", "id": 4},
-    ]
     # Cambiar a usar servicios para insertar datos por defecto
     from sqlalchemy.orm import Session
     db = Session(bind=engine)
@@ -66,9 +60,7 @@ def init():
         if not db.query(models.EventType).filter_by(name=etype["name"]).first():
             db.add(models.EventType(**etype))
     print("Insertando repeticiones por defecto...")
-    for repetition in default_repetitions:
-        if not db.query(models.Repetition).filter_by(name=repetition["name"]).first():
-            db.add(models.Repetition(**repetition))
+    createAllRepetitions(db)
     db.commit()
 
 if __name__ == "__main__":
