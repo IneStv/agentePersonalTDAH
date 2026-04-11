@@ -1,18 +1,10 @@
 from datetime import datetime
 
+from sqlalchemy import and_, or_
+
 from app.models.event import Repetition, Event
-from pydantic import BaseModel, ConfigDict
 from sqlalchemy.orm import Session
-
-from app.services.eventService import EventResponse
-
-
-class EventRepetitionResponse(BaseModel):
-    id: int
-    name: str
-    
-    model_config = ConfigDict(
-        from_attributes=True)
+from app.schemas import EventRepetitionResponse, EventResponse
 
 class RepetitionException(Exception):
     """Excepción personalizada para errores relacionados con repeticiones"""
@@ -27,9 +19,12 @@ DEFAULT_REPETITIONS = {
     4: "Anual",
 } # No moficar sin cuidado, eventos y repeticiones depende de estas ids
 
-def getEventsByRepetitionId(repetition_id: int, db : Session) -> list[Event]:
+def getEventsByRepetitionId(repetition_id: int, skip: int, limit: int, db : Session) -> list[EventResponse]:
     """Obtiene todos los eventos asociados a una repetición específica"""
-    return db.query(Event).filter(Event.repetition_id == repetition_id).all()
+
+    db_events = db.query(Event).filter_by(repetition_id=repetition_id).offset(skip).limit(limit).all()
+    
+    return [EventResponse.model_validate(event) for event in db_events]
 
 def createAllRepetitions(db : Session) -> bool:
     """Crea las repticiones por defecto en la base de datos si no existen"""
@@ -61,28 +56,33 @@ def calculateExtraRepetition(start_time : datetime,repetition_id: int | None) ->
         return start_time.strftime("%d/%m")
 
 
-def getTodayEvents(db : Session) -> list[EventResponse]:
+def getTodayEvents(today: datetime, db : Session) -> list[EventResponse]:
     """Obtiene todos los eventos que se repiten hoy"""
-    today = datetime.now().date()
+
+    
     events = []
-    # Obtener todas las repeticiones
+    # Obtener todas las repeticiones sencillas
     base_query = db.query(Event).filter(Event.repetition_id != None).filter(Event.start_time <= today).filter((Event.end_time == None) | (Event.end_time >= today))
+    
     reps = [0]
-    if today.weekday() < 5:  # Si es un día de semana
+    if today.weekday() < 5:  # Si es un día de entre-semana
         reps.append(1)
-    events = base_query.filter(Event.repetition_id.in_(reps)).all()
 
     # Si repetition_id es semanal(2) filtrar por el día de la semana, si es mensual(3) por el día del mes, si es anual(4) por el día y mes 
-    other_events = base_query.filter(Event.repetition_id.in_([2,3,4])).all()
-    for event in other_events:#Habria que filtar en la BD pero bueno, con una cache que se recalcule cada día o al modificar/crear eventos estara bien
-        if event.repetition_id == 2 and event.extraRepeticion == str(today.weekday()):
-            events.append(event)
-        elif event.repetition_id == 3 and event.extraRepeticion == str(today.day):
-            events.append(event)
-        elif event.repetition_id == 4 and event.extraRepeticion == today.strftime("%d/%m"):
-            events.append(event)
+    weekday_condition = calculateExtraRepetition(today, 2)
+    monthday_condition = calculateExtraRepetition(today, 3)
+    yearday_condition = calculateExtraRepetition(today, 4)
+    
+    cond_daily = Event.repetition_id.in_(reps)
+    cond_weekly = and_(Event.repetition_id == 2, Event.extraRepeticion == weekday_condition)
+    cond_monthly = and_(Event.repetition_id == 3, Event.extraRepeticion == monthday_condition)
+    cond_yearly = and_(Event.repetition_id == 4, Event.extraRepeticion == yearday_condition)
 
-    eventsResponse = []
-    for event in events:
-        eventsResponse.append(EventResponse.model_validate(event))
-    return eventsResponse
+    events = base_query.filter(or_(cond_daily, cond_weekly, cond_monthly, cond_yearly)).all()
+
+    return [EventResponse.model_validate(event) for event in events]
+
+def list_repetitions(db : Session) -> list[EventRepetitionResponse]:
+    """Lista las repeticiones de eventos"""
+    db_repetitions = db.query(Repetition).all()
+    return [EventRepetitionResponse.model_validate(repetition) for repetition in db_repetitions]

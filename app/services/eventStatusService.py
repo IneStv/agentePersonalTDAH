@@ -1,25 +1,7 @@
 # EventStatusService.py - Servicio para manejar estados de eventos en la aplicación
-from datetime import datetime
 from sqlalchemy.orm import Session
 from app.models.event import EventStatus
-from pydantic import BaseModel, ConfigDict
-
-# Schemas Pydantic para validación
-class EventStatusCreate(BaseModel):
-    name: str
-    position: int | None = None
-
-class EventStatusUpdate(BaseModel):
-    name: str | None = None
-    position: int | None = None
-
-class EventStatusResponse(BaseModel):
-    id: int
-    name: str
-    position: int | None = None
-    
-    model_config = ConfigDict(
-        from_attributes=True)
+from app.schemas import EventStatusCreate, EventStatusResponse, EventStatusUpdate
 
 def createEventStatus(EventStatusCreate: EventStatusCreate, db : Session) -> EventStatusResponse:
     """Crea un nuevo estado de evento"""

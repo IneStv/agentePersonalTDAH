@@ -1,58 +1,7 @@
 # EventService.py - Servicio para manejar eventos en la aplicación
-from datetime import datetime
 from app.models.event import Event
-from pydantic import BaseModel, ConfigDict
-from typing import Any
-from app.services.eventRepetitionService import EventRepetitionResponse, calculateExtraRepetition
-from app.services.eventStatusService import EventStatusResponse
-from app.services.eventTypeService import EventTypeResponse
-
-# Schemas Pydantic para validación
-class EventCreate(BaseModel):
-    title: str
-    description: str | None = None
-    start_time: datetime
-    end_time: datetime | None = None
-    type_id: int | None = None
-    public: bool = True
-    show_in_tasks: bool = False
-    color: str | None = "#ffffff"
-    important: bool = False
-    status_id: int | None = None
-    notification: bool = False
-    repetition_id: int | None = None
-
-class EventUpdate(BaseModel):
-    title: str | None = None
-    description: str | None = None
-    start_time: datetime | None = None
-    end_time: datetime | None = None
-    type_id: int | None = None
-    public: bool | None = None
-    show_in_tasks: bool | None = None
-    color: str | None = None
-    important: bool | None = None
-    status_id: int | None = None
-    notification: bool | None = None
-    repetition_id: int | None = None
-
-class EventResponse(BaseModel):
-    id: int
-    title: str
-    description: str | None
-    start_time: datetime
-    end_time: datetime | None
-    type: EventTypeResponse | None
-    public: bool
-    show_in_tasks: bool
-    color: str | None
-    important: bool
-    status: EventStatusResponse | None
-    notification: bool
-    repetition_id: EventRepetitionResponse | None
-    
-    model_config = ConfigDict(
-        from_attributes=True)
+from app.services.eventRepetitionService import calculateExtraRepetition
+from app.schemas import EventCreate, EventUpdate, EventResponse
 
 class EventException(Exception):
     """Excepción personalizada para errores relacionados con eventos"""

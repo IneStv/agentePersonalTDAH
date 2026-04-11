@@ -20,5 +20,19 @@ def registerExtras(mcp: FastMCP) -> FastMCP:
         "Los estados de evento pueden incluir opciones como 'Pendiente', 'En progreso', 'Completado', 'Cancelado', etc. "\
         "Estos estados ayudan a organizar y gestionar los eventos de manera eficiente, permitiendo a los usuarios saber rápidamente el estado de cada evento en su calendario."
 
+
+    @mcp.tool(name="getTodayDate", description="Obtiene la fecha actual en formato YYYY-MM-DD.")
+    def getTodayDate():
+        from datetime import datetime
+        return datetime.now().strftime("%Y-%m-%d")
+    
+    @mcp.tool(name="getWeekday", description="Obtiene el día de la semana para una fecha dada en formato YYYY-MM-DD.")
+    def getWeekday(date: str):
+        from datetime import datetime
+        try:
+            date_obj = datetime.strptime(date, "%Y-%m-%d")
+            return date_obj.strftime("%A")  # Devuelve el día de la semana en inglés
+        except ValueError:
+            return "Fecha no válida. Por favor, ingresa una fecha en formato YYYY-MM-DD."
     return mcp
 

@@ -59,9 +59,14 @@ def init():
     for etype in default_types:
         if not db.query(models.EventType).filter_by(name=etype["name"]).first():
             db.add(models.EventType(**etype))
-    print("Insertando repeticiones por defecto...")
-    createAllRepetitions(db)
     db.commit()
+    
+    print("Insertando repeticiones por defecto...")
+    if not createAllRepetitions(db):
+        print("Error al crear repeticiones por defecto.")
+    else:
+        print("Repeticiones correctas.")
+    
 
 if __name__ == "__main__":
     # - API Regular: http://localhost:8000/api/

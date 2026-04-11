@@ -1,26 +1,5 @@
 from app.models import EventType
-from pydantic import BaseModel, ConfigDict
-from app.models.event import EffectEnum
-
-class EventTypeCreate(BaseModel):
-    name: str
-    color: str | None = "#ffffff"
-    effect: EffectEnum | None = EffectEnum.none
-
-class EventTypeUpdate(BaseModel):
-    name: str | None = None
-    color: str | None = None
-    effect: EffectEnum | None = None
-
-class EventTypeResponse(BaseModel):
-    id: int
-    name: str
-    color: str | None
-    effect: EffectEnum | None
-    
-    model_config = ConfigDict(
-        from_attributes=True)
-
+from app.schemas import EventTypeCreate, EventTypeResponse, EventTypeUpdate
 
 class EventTypeException(Exception):
     """Excepción personalizada para errores relacionados con tipos de eventos"""

@@ -1,17 +1,22 @@
 from fastapi import APIRouter, FastAPI, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-from app.api import event, event_status, event_type
 from app.core.database import get_db
 from app.core.config import settings
+
+from app.api.event import router as event_router
+from app.api.event_status import router as event_status_router
+from app.api.event_type import router as event_type_router
+from app.api.repetition import router as repetition_router
 
 app = FastAPI(title=settings.APP_NAME)
 api_router = APIRouter(prefix=settings.API_PREFIX)
 
 # Incluir routers
-api_router.include_router(event.router)
-api_router.include_router(event_status.router)
-api_router.include_router(event_type.router)
+api_router.include_router(event_router)
+api_router.include_router(event_status_router)
+api_router.include_router(event_type_router)
+api_router.include_router(repetition_router)
 # Abajo lo añadimos a la app principal
 
 @api_router.get("/")
