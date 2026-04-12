@@ -2,6 +2,7 @@
 from app.models.event import Event
 from app.services.eventRepetitionService import calculateExtraRepetition
 from app.schemas import EventCreate, EventUpdate, EventResponse
+from sqlalchemy.orm import Session
 
 class EventException(Exception):
     """Excepción personalizada para errores relacionados con eventos"""
@@ -15,11 +16,13 @@ def validateEvent(event: EventCreate | EventUpdate):
     if event.end_time and event.end_time < event.start_time:
         raise EventException("La fecha de finalización no puede ser anterior a la fecha de inicio.")
     
-def createEvent(EventCreate: EventCreate, db) -> EventResponse:
+def createEvent(EventCreate: EventCreate, db: Session) -> EventResponse:
     """Crea un nuevo evento, los subtipos, estados y repeticiones deben existir previamente"""
     validateEvent(EventCreate)
     extra_repetition = calculateExtraRepetition(EventCreate.start_time, EventCreate.repetition_id)
-    
+    if EventCreate.type_id == 0 and EventCreate.task_list_id == None:
+        EventCreate.task_list_id = 0
+
     db_event = Event(
         title=EventCreate.title,
         description=EventCreate.description,
@@ -40,14 +43,14 @@ def createEvent(EventCreate: EventCreate, db) -> EventResponse:
     db.refresh(db_event)
     return EventResponse.model_validate(db_event)
 
-def getEvent(event_id: int, db) -> EventResponse | None:
+def getEvent(event_id: int, db: Session) -> EventResponse | None:
     """Obtiene un evento por su ID"""
     db_event = db.query(Event).filter(Event.id == event_id, Event.start_time != None).first()
     if db_event is None:
         return None
     return EventResponse.model_validate(db_event)
 
-def updateEvent(event_id: int, event_data: EventUpdate, db) -> EventResponse | None:
+def updateEvent(event_id: int, event_data: EventUpdate, db: Session) -> EventResponse | None:
     """Actualiza un evento por su ID"""
     validateEvent(event_data)
     db_event = db.query(Event).filter(Event.id == event_id).first()
@@ -60,13 +63,14 @@ def updateEvent(event_id: int, event_data: EventUpdate, db) -> EventResponse | N
     if event_data.start_time or event_data.repetition_id:
         start_time = event_data.start_time if event_data.start_time else db_event.start_time
         repetition_id = event_data.repetition_id if event_data.repetition_id else db_event.repetition_id
-        db_event.extraRepeticion = calculateExtraRepetition(start_time, repetition_id)
+        if start_time and repetition_id:
+            db_event.extraRepeticion = calculateExtraRepetition(start_time, repetition_id)
 
     db.commit()
     db.refresh(db_event)
     return EventResponse.model_validate(db_event)
 
-def deleteEvent(event_id: int, db) -> bool:
+def deleteEvent(event_id: int, db: Session) -> bool:
     """Elimina un evento por su ID"""
     db_event = db.query(Event).filter(Event.id == event_id).first()
     if db_event is None:
@@ -75,7 +79,7 @@ def deleteEvent(event_id: int, db) -> bool:
     db.commit()
     return True
 
-def listEvents(skip: int, limit: int, db) -> list[EventResponse]:
+def listEvents(skip: int, limit: int, db: Session) -> list[EventResponse]:
     """Lista todos los eventos dentro del rango"""
     if skip < 0 or limit <= 0:
         raise EventException("Los parámetros de paginación no son válidos.")

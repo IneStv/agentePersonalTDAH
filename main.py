@@ -46,10 +46,11 @@ def init():
         {"name": "No realizado", "position": 3},
     ]
     default_types = [
-        {"name": "Personal", "color": "#ff0000", "effect": "none"},
-        {"name": "Trabajo", "color": "#00ff00", "effect": "none"},
-        {"name": "Salud", "color": "#0000ff", "effect": "none"},
-        {"name": "Ocio", "color": "#ffff00", "effect": "none"}
+        {"name": "Tarea", "color": "#ff00ff", "effect": "none", "id": 0},
+        {"name": "Personal", "color": "#ff0000", "effect": "none", "id": 1},
+        {"name": "Trabajo", "color": "#00ff00", "effect": "none", "id": 2},
+        {"name": "Salud", "color": "#0000ff", "effect": "none", "id": 3},
+        {"name": "Ocio", "color": "#ffff00", "effect": "none", "id": 4}
     ]
     # Cambiar a usar servicios para insertar datos por defecto
     from sqlalchemy.orm import Session

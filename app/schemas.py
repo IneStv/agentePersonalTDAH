@@ -52,6 +52,40 @@ class ListEventRepetitionsResponse(BaseModel):
     skip: int
     limit: int
     
+
+# Task list
+class TaskListCreate(BaseModel):
+    name: str
+    position: int | None = None
+
+class TaskListUpdate(BaseModel):
+    name: str | None = None
+    position: int | None = None
+
+class TaskListResponse(BaseModel):
+    id: int
+    name: str
+    position: int
+    special: int | None = None
+    
+    model_config = ConfigDict(
+        from_attributes=True)
+
+class TaskListCompleteResponse(BaseModel):
+    id: int
+    name: str
+    position: int
+    special: int | None = None
+    tasks: list[EventResponse] = []
+    
+    model_config = ConfigDict(
+        from_attributes=True)
+    
+class ListTaskListsResponse(BaseModel):
+    task_lists: list[TaskListResponse]
+    skip: int
+    limit: int
+
 # Event
 class EventCreate(BaseModel):
     title: str
@@ -66,6 +100,7 @@ class EventCreate(BaseModel):
     status_id: int | None = None
     notification: bool = False
     repetition_id: int | None = None
+    task_list_id: int | None = None
 
 class EventUpdate(BaseModel):
     title: str | None = None
@@ -80,6 +115,7 @@ class EventUpdate(BaseModel):
     status_id: int | None = None
     notification: bool | None = None
     repetition_id: int | None = None
+    task_list_id: int | None = None
 
 class EventResponse(BaseModel):
     id: int
@@ -95,6 +131,7 @@ class EventResponse(BaseModel):
     status: EventStatusResponse | None
     notification: bool
     repetition: EventRepetitionResponse | None
+    task_list : TaskListResponse | None
     
     model_config = ConfigDict(
         from_attributes=True)

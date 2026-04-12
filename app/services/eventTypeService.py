@@ -1,11 +1,12 @@
 from app.models import EventType
 from app.schemas import EventTypeCreate, EventTypeResponse, EventTypeUpdate
+from sqlalchemy.orm import Session
 
 class EventTypeException(Exception):
     """Excepción personalizada para errores relacionados con tipos de eventos"""
     pass
 
-def createEventType(event_type: EventTypeCreate , db) -> EventTypeResponse:
+def createEventType(event_type: EventTypeCreate , db: Session) -> EventTypeResponse:
     """Crea un nuevo tipo de evento en la base de datos"""
     new_event_type = EventType(
         name=event_type.name,
@@ -17,17 +18,17 @@ def createEventType(event_type: EventTypeCreate , db) -> EventTypeResponse:
     db.refresh(new_event_type)
     return EventTypeResponse.model_validate(new_event_type)
 
-def getEventTypeById(event_type_id: int, db) -> EventTypeResponse | None:
+def getEventTypeById(event_type_id: int, db: Session) -> EventTypeResponse | None:
     """Obtiene un tipo de evento por su ID"""
     event_type = db.query(EventType).filter(EventType.id == event_type_id).first()
     return EventTypeResponse.model_validate(event_type) if event_type else None
 
-def getAllEventTypes(db) -> list[EventTypeResponse]:
+def getAllEventTypes(db: Session) -> list[EventTypeResponse]:
     """Obtiene todos los tipos de eventos"""
     event_types = db.query(EventType).all()
     return [EventTypeResponse.model_validate(event_type) for event_type in event_types]
 
-def updateEventType(event_type_id: int, event_type_update: EventTypeUpdate, db) -> EventTypeResponse | None:
+def updateEventType(event_type_id: int, event_type_update: EventTypeUpdate, db: Session) -> EventTypeResponse | None:
     """Actualiza un tipo de evento existente"""
     db_event_type = db.query(EventType).filter(EventType.id == event_type_id).first()
     if not db_event_type:
@@ -42,8 +43,10 @@ def updateEventType(event_type_id: int, event_type_update: EventTypeUpdate, db) 
     db.refresh(db_event_type)
     return EventTypeResponse.model_validate(db_event_type)
 
-def deleteEventType(event_type_id: int, db) -> bool:
+def deleteEventType(event_type_id: int, db: Session) -> bool:
     """Elimina un tipo de evento por su ID"""
+    if event_type_id == 0:
+        raise EventTypeException("El tipo de evento con ID 0 no puede ser eliminado")
     db_event_type = db.query(EventType).filter(EventType.id == event_type_id).first()
     if not db_event_type:
         return False

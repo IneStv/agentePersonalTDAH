@@ -37,6 +37,10 @@ class Event(Base):
 
     extraRepeticion: Mapped[str | None] = mapped_column(String(6), nullable=True)  # Campo extra para información adicional oculta de la repeticion
     # Si es semanal guarda el dia de la semana 0-6, si es mensual el día del mes 1-31, si es anual el día y mes ej. 15/06 o 01/01.
+
+    task_list_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("task_lists.id"), nullable=True)
+    task_list: Mapped["TaskList"] = relationship("TaskList", back_populates="events")# Solo si type_id = 0 (tarea)
+    
     def __repr__(self):
         if not self.isTask():
             return  f"<Event(id={self.id}, title='{self.title}', start_time='{self.start_time}')>"
@@ -89,3 +93,16 @@ class Repetition(Base):
 
     def __repr__(self):
         return f"<Repetition(id={self.id}, name='{self.name}')>"
+    
+class TaskList(Base):
+    """Modelo de lista de tareas para organizar tareas en listas"""
+    __tablename__ = "task_lists"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    special: Mapped[int] = mapped_column(Integer, nullable=True, unique=True)  # Campo para identificar listas especiales (0 = sin especificar, 1 = hoy, 2 = esta semana, 3 = este mes)
+    events: Mapped[list["Event"]] = relationship("Event", back_populates="task_list") # Las especiales no se pueden eliminar y solo existen las 4 mencionadas, se crean al iniciar la aplicación si no existen
+    position: Mapped[int] = mapped_column(Integer, nullable=False,unique=True)  # Campo para ordenar las listas de tareas
+
+    def __repr__(self):
+        return f"<TaskList(id={self.id}, name='{self.name}', special={self.special})>"
