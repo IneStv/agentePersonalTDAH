@@ -1,7 +1,4 @@
 print("\n=== Tests Types ===")
-
-from app.models.event import EventType
-
 from app.services.eventTypeService import EventTypeCreate,EventTypeUpdate, createEventType, getEventTypeById, getAllEventTypes, updateEventType
 
 def create_test_event_type(db_session, name="Test Type"):
