@@ -21,6 +21,7 @@ def create_event(event: eventService.EventCreate, db: Session = Depends(get_db))
         El formato de la fecha debe ser ISO 8601, por ejemplo: "2024-01-01T10:00:00Z"  
         Representa un suceso con inicio y final definido que se quiere registrar en el calendario  
         Repeticion del evento indica si el evento se repite en el tiempo  
+        Unicamente los eventos de tipo 0 (tarea) pueden tener una lista de tareas asociada
     """
     db_event = eventService.createEvent(event, db) # Hay que gestionar la comprobación de que los subtipos, estados y repeticiones existen previamente
     return db_event

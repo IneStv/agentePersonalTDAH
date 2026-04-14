@@ -41,7 +41,7 @@ def init():
     Base.metadata.create_all(bind=engine)
     # Insertar datos por defecto si no existen, (ya que se pueden modificar se deberia en el futuro una tabla de configuración)
     default_statuses = [
-        {"name": "Pendiente", "position": 0},
+        {"name": "Pendiente", "position": 0 },
         {"name": "En Proceso", "position": 1},
         {"name": "Realizado", "position": 2},
         {"name": "No realizado", "position": 3},
@@ -58,11 +58,11 @@ def init():
     db = Session(bind=engine)
     print("Insertando estados por defecto...") # Se hace por id, y asi se pueden modificar
     for status in default_statuses:
-        if not db.query(models.EventStatus).filter_by(id=status["id"]).first():
+        if not db.query(models.EventStatus).filter(models.EventStatus.position == status["position"]).first():
             db.add(models.EventStatus(**status))
     print("Insertando tipos por defecto...")
     for etype in default_types:
-        if not db.query(models.EventType).filter_by(id=etype["id"]).first():
+        if not db.query(models.EventType).filter(models.EventType.id == etype["id"]).first():
             db.add(models.EventType(**etype))
     db.commit()
     
@@ -73,8 +73,11 @@ def init():
         print("Repeticiones correctas.")
     try:
         createSpecialTaskLists(db) # Crear listas de tareas especiales por defecto
+        print("Listas de tareas especiales creadas correctamente.")
     except Exception as e:
         print(f"Error al crear listas de tareas especiales: {str(e)}")
+    
+    return
     
 
 if __name__ == "__main__":

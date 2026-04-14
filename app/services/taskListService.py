@@ -19,16 +19,34 @@ SPECIAL_TASK_LISTS = {
 TASK_BASE_QUERY = Event.type_id == 0
 
 def createSpecialTaskLists(db: Session):
-    """Crea las listas de tareas especiales (Sin especificar, Hoy, Esta semana, Este mes) si no existen"""
-    position = db.query(TaskList).count()
-    for special_id, name in SPECIAL_TASK_LISTS.items():
-        existing_list = db.query(TaskList).filter(TaskList.special == special_id).first()
-        if existing_list is None:
-            position+=1
-            makeSafePosition(db, position)
-            db_task_list = TaskList(name=name, special=special_id, position = position)
-            db.add(db_task_list)
-    db.commit()
+    """Crea las listas de tareas especiales (Sin especificar, Hoy, Esta semana, Este mes) si no existen y devuelve sus IDs"""
+    sin_especificar_id = None
+    hoy_id = None
+    semana_id = None
+    mes_id = None
+    try:
+        position = db.query(TaskList).count()
+        for special_id, name in SPECIAL_TASK_LISTS.items():
+            existing_list = db.query(TaskList).filter(TaskList.special == special_id).first()
+            if existing_list is None:
+                position+=1
+                makeSafePosition(db, position)
+                db_task_list = TaskList(name=name, special=special_id, position = position)
+                db.add(db_task_list)
+                existing_list = db_task_list
+            if special_id == 0:
+                sin_especificar_id = existing_list.id
+            elif special_id == 1:
+                hoy_id = existing_list.id
+            elif special_id == 2:
+                semana_id = existing_list.id
+            elif special_id == 3:
+                mes_id = existing_list.id
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise TaskListException(f"Error al crear las listas de tareas especiales: {str(e)}")
+    return (sin_especificar_id, hoy_id, semana_id, mes_id)
 
 def makeSafePosition(db: Session, position: int) -> int:
     """Asegura que la posición dada es válida dentro del rango de listas de tareas existentes"""
@@ -44,7 +62,7 @@ def listTaskLists(skip: int, limit: int, db : Session) -> ListTaskListsResponse:
     if skip < 0 or limit <= 0:
         raise TaskListException("Los parámetros de paginación no son válidos.")
     
-    task_lists = db.query(TaskList).offset(skip).limit(limit).all()
+    task_lists = db.query(TaskList).order_by(TaskList.position).offset(skip).limit(limit).all()
     task_lists = [TaskListResponse.model_validate(task_list) for task_list in task_lists]
     return ListTaskListsResponse(task_lists=task_lists, skip=skip, limit=limit)
 
@@ -149,6 +167,23 @@ def calculateSpecialTaskList(db: Session, newToday: datetime = datetime.now()) -
 def getTaskListById(task_list_id: int, db: Session) -> TaskListCompleteResponse | None:
     """Obtiene una lista de tareas por su ID"""
     task_list = db.query(TaskList).filter(TaskList.id == task_list_id).first()
+    if not task_list:
+        return None
+    if task_list.special: # Si es una lista especial recalcularmos todas las listas especiales
+        calculateSpecialTaskList(db)
+    task_list = db.query(TaskList).filter(TaskList.id == task_list_id).first() # Volvemos a obtener la lista actualizada
+    if not task_list:#Para que no me de warnings
+        return None
+    if task_list.special == 0: #Sin especificar
+        task_list.events = db.query(Event).filter(TASK_BASE_QUERY).filter(Event.task_list_id == task_list.id or Event.task_list_id == None).all()
+    else:
+        task_list.events = db.query(Event).filter(TASK_BASE_QUERY).filter(Event.task_list_id == task_list.id).all()
+    return TaskListCompleteResponse.model_validate(task_list)
+
+def getTaskListBySpecial(special: int, db: Session) -> TaskListCompleteResponse | None:
+    """Obtiene una lista de tareas por su tipo especial (0: Sin especificar, 1: Hoy, 2: Esta semana, 3: Este mes)"""
+    calculateSpecialTaskList(db) # Recalculamos las listas especiales antes de obtenerlas, por si acaso
+    task_list = db.query(TaskList).filter(TaskList.special == special).first()
     if not task_list:
         return None
     if task_list.special == 0: #Sin especificar

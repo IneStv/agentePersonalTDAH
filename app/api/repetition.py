@@ -1,5 +1,5 @@
 """
-Modulo que gestiona la repeticion de eventos.
+CRUD repeticion de eventos.
 """
 
 from datetime import datetime

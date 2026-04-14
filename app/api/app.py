@@ -8,6 +8,7 @@ from app.api.event import router as event_router
 from app.api.event_status import router as event_status_router
 from app.api.event_type import router as event_type_router
 from app.api.repetition import router as repetition_router
+from app.api.task_list import router as task_list_router
 
 app = FastAPI(title=settings.APP_NAME)
 api_router = APIRouter(prefix=settings.API_PREFIX)
@@ -17,6 +18,7 @@ api_router.include_router(event_router)
 api_router.include_router(event_status_router)
 api_router.include_router(event_type_router)
 api_router.include_router(repetition_router)
+api_router.include_router(task_list_router)
 # Abajo lo añadimos a la app principal
 
 @api_router.get("/")
