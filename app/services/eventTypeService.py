@@ -42,6 +42,7 @@ def updateEventType(event_type_id: int, event_type_update: EventTypeUpdate, db: 
     db.commit()
     db.refresh(db_event_type)
     return EventTypeResponse.model_validate(db_event_type)
+    
 
 def deleteEventType(event_type_id: int, db: Session) -> bool:
     """Elimina un tipo de evento por su ID"""

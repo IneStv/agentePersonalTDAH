@@ -42,12 +42,12 @@ class Event(Base):
     task_list: Mapped["TaskList"] = relationship("TaskList", back_populates="events")# Solo si type_id = 0 (tarea)
     
     def __repr__(self):
-        if not self.isTask():
-            return  f"<Event(id={self.id}, title='{self.title}', start_time='{self.start_time}')>"
-        return f"<Task(id={self.id}, title='{self.title}')>"
+        if self.isTask():
+            return  f"<Task(id={self.id}, title='{self.title}', start_time='{self.start_time}', end_time='{self.end_time}', type_id={self.type_id}, public={self.public}, show_in_tasks={self.show_in_tasks}, color='{self.color}', important={self.important}, status_id={self.status_id}, notification={self.notification}, repetition_id={self.repetition_id}, extraRepeticion='{self.extraRepeticion}', task_list_id={self.task_list_id})>"
+        return  f"<Event(id={self.id}, title='{self.title}', start_time='{self.start_time}', end_time='{self.end_time}', type_id={self.type_id}, public={self.public}, show_in_tasks={self.show_in_tasks}, color='{self.color}', important={self.important}, status_id={self.status_id}, notification={self.notification}, repetition_id={self.repetition_id}, extraRepeticion='{self.extraRepeticion}', task_list_id={self.task_list_id})>"
     
     def isTask(self):
-        return self.start_time is None
+        return self.type_id == 0 
     
 class EffectEnum(enum.Enum):
     none = "none"

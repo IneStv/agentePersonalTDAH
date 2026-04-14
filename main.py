@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.core.database import engine, Base
 import app.models as models
 from app.services.eventRepetitionService import createAllRepetitions
+from app.services.taskListService import createSpecialTaskLists
 
 # Cargar variables de entorno
 load_dotenv()
@@ -55,13 +56,13 @@ def init():
     # Cambiar a usar servicios para insertar datos por defecto
     from sqlalchemy.orm import Session
     db = Session(bind=engine)
-    print("Insertando estados por defecto...")
+    print("Insertando estados por defecto...") # Se hace por id, y asi se pueden modificar
     for status in default_statuses:
-        if not db.query(models.EventStatus).filter_by(name=status["name"]).first():
+        if not db.query(models.EventStatus).filter_by(id=status["id"]).first():
             db.add(models.EventStatus(**status))
     print("Insertando tipos por defecto...")
     for etype in default_types:
-        if not db.query(models.EventType).filter_by(name=etype["name"]).first():
+        if not db.query(models.EventType).filter_by(id=etype["id"]).first():
             db.add(models.EventType(**etype))
     db.commit()
     
@@ -70,6 +71,10 @@ def init():
         print("Error al crear repeticiones por defecto.")
     else:
         print("Repeticiones correctas.")
+    try:
+        createSpecialTaskLists(db) # Crear listas de tareas especiales por defecto
+    except Exception as e:
+        print(f"Error al crear listas de tareas especiales: {str(e)}")
     
 
 if __name__ == "__main__":
