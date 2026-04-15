@@ -51,6 +51,10 @@ def deleteEventType(event_type_id: int, db: Session) -> bool:
     db_event_type = db.query(EventType).filter(EventType.id == event_type_id).first()
     if not db_event_type:
         return False
-    db.delete(db_event_type)
-    db.commit()
-    return True
+    try:
+        db.delete(db_event_type)
+        db.commit()
+        return True
+    except Exception:
+        db.rollback()
+        return False

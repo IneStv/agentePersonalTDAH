@@ -1,4 +1,4 @@
-# Event repetition
+# app/schemas/event_repetition.py - Esquemas de Pydantic para las repeticiones de eventos
 from pydantic import BaseModel, ConfigDict
 
 

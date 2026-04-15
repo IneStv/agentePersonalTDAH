@@ -33,7 +33,7 @@ API personal con integración de MCP (Model Context Protocol) y base de datos Po
    ```
 
 6. **Ejectura tests:**
-   ``bash
+   ```bash
    docker run --rm agentepersonal-app pytest
    ```
 ### Con Docker (Manual - No recomendado)
@@ -121,9 +121,9 @@ pytest
 
 ## 🌐 Endpoints Principales
 
-- `GET /` - Información de la API
-- `GET /health` - Estado de la aplicación y base de datos
-- `GET /docs` - Documentación interactiva (Swagger)
+- `GET /api/` - Información de la API
+- `GET /api/health` - Estado de la aplicación y base de datos
+- `GET /api/docs` - Documentación interactiva (Swagger)
 - `GET /mcp/` - Endpoint MCP para LLMs
 
 ## 📝 Variables de Entorno

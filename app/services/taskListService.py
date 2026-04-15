@@ -1,3 +1,4 @@
+# app/services/taskListService.py - Servicios para la gestión de listas de tareas
 from datetime import datetime
 from sqlalchemy import func, or_
 
@@ -62,7 +63,7 @@ def listTaskLists(skip: int, limit: int, db : Session) -> ListTaskListsResponse:
     if skip < 0 or limit <= 0:
         raise TaskListException("Los parámetros de paginación no son válidos.")
     
-    task_lists = db.query(TaskList).order_by(TaskList.position).offset(skip).limit(limit).all()
+    task_lists = db.query(TaskList).order_by(TaskList.position.asc()).offset(skip).limit(limit).all()
     task_lists = [TaskListResponse.model_validate(task_list) for task_list in task_lists]
     return ListTaskListsResponse(task_lists=task_lists, skip=skip, limit=limit)
 
@@ -129,7 +130,7 @@ def calculateSpecialTaskList(db: Session, newToday: datetime = datetime.now()) -
 
         #Segundo se eliminan las tareas de las listas especiales para recalcular, deben tener fecha de fin ya que se basa en eso
         none_tasks = db.query(Event).filter(TASK_BASE_QUERY).filter(Event.end_time != None).filter(Event.task_list_id.is_(None)).update({Event.task_list_id: sin_especificar_list.id}, synchronize_session=False)
-        reasigned_tasks = db.query(Event).filter(TASK_BASE_QUERY).filter(Event.end_time != None).filter(Event.task_list_id == hoy_list.id or Event.task_list_id == semana_list.id or Event.task_list_id == mes_list.id).filter(Event.task_list_id.is_(None)).update({Event.task_list_id: sin_especificar_list.id}, synchronize_session=False)
+        reasigned_tasks = db.query(Event).filter(TASK_BASE_QUERY).filter(Event.end_time != None).filter(or_(Event.task_list_id == hoy_list.id, Event.task_list_id == semana_list.id, Event.task_list_id == mes_list.id)).filter(Event.task_list_id.is_(None)).update({Event.task_list_id: sin_especificar_list.id}, synchronize_session=False)
         # Primero inicio y fin de cada periodo
         import calendar
         from datetime import timedelta

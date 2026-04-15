@@ -9,6 +9,36 @@ from app.core.database import Base
 import enum
 from sqlalchemy import Enum as SqlEnum
 
+#region Enums
+
+class EffectEnum(enum.Enum):
+    none = "none"
+    blinking = "blinking"
+    underlined = "underlined"
+    crossed = "crossed"
+    emoji = "emoji"
+    smaller = "smaller"
+    bigger = "bigger"
+
+class PresentationEnum(enum.Enum):
+    arriba_izquierda = "arriba-izquierda"
+    arriba_derecha = "arriba-derecha"
+    abajo_izquierda = "abajo-izquierda"
+    abajo_derecha = "abajo-derecha"
+    izquierda = "izquierda"
+    derecha = "derecha"
+    arriba = "arriba"
+    abajo = "abajo"
+
+
+class FrequencyEnum(enum.Enum):
+    daily = "daily"
+    weekly = "weekly"
+    monthly = "monthly"
+    yearly = "yearly"
+
+#region Events
+
 class Event(Base):
     """Modelo de evento para registrar eventos"""
     __tablename__ = "events"
@@ -49,14 +79,6 @@ class Event(Base):
     def isTask(self):
         return self.type_id == 0 
     
-class EffectEnum(enum.Enum):
-    none = "none"
-    blinking = "blinking"
-    underlined = "underlined"
-    crossed = "crossed"
-    emoji = "emoji"
-    smaller = "smaller"
-    bigger = "bigger"
 
 class EventType(Base):
     """Modelo de tipo de evento para categorizar eventos"""
@@ -82,8 +104,10 @@ class EventStatus(Base):
 
     def __repr__(self):
         return f"<EventStatus(id={self.id}, name='{self.name}', position={self.position})>"
-    
-class Repetition(Base):
+
+#region Repetition
+
+class Repetition(Base): #TODO: Ver de cambiarlo a enum a la proxima
     """Modelo de repetición para definir la frecuencia de repetición"""
     __tablename__ = "repetitions"
 
@@ -93,7 +117,9 @@ class Repetition(Base):
 
     def __repr__(self):
         return f"<Repetition(id={self.id}, name='{self.name}')>"
-    
+
+#region TaskList
+
 class TaskList(Base):
     """Modelo de lista de tareas para organizar tareas en listas"""
     __tablename__ = "task_lists"
@@ -106,3 +132,50 @@ class TaskList(Base):
 
     def __repr__(self):
         return f"<TaskList(id={self.id}, name='{self.name}', special={self.special})>"
+
+#region Metricas   
+
+class Metrics(Base):
+    """Modelo de métricas para almacenar datos de uso y rendimiento"""
+    __tablename__ = "metrics"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(50), nullable=False)
+    frequency: Mapped["FrequencyEnum"] = mapped_column(SqlEnum(FrequencyEnum), nullable=False, default=FrequencyEnum.daily)
+    presentation :Mapped[PresentationEnum | None] = mapped_column(SqlEnum(PresentationEnum), nullable=True, default=PresentationEnum.abajo_derecha)
+    ask: Mapped[bool] = mapped_column(Boolean, default=False)  # Si es true se le preguntará al usuario si durante el periodo anterior no establecio un valor a la metrica
+    values: Mapped[list["MetricsValue"]] = relationship("MetricsValue", back_populates="metric", cascade="all, delete-orphan", order_by="MetricsValue.timestamp.desc()")  # Relación con los valores de la métrica, se eliminan en cascada al eliminar la métrica
+    possible_values: Mapped[list["PossibleMetricValue"]] = relationship("PossibleMetricValue", back_populates="metric", cascade="all, delete-orphan")  # Relación con los valores posibles de la métrica, se eliminan en cascada al eliminar la métrica
+    #Debe tener valores posibles para poder almacenarlo
+    def __repr__(self):
+        return f"<Metrics(id={self.id}, name='{self.name}')>"
+    
+class MetricsValue(Base):
+    """Modelo de valor de métrica para almacenar los valores de las métricas en diferentes momentos"""
+    __tablename__ = "metrics_values"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    metric_id: Mapped[int] = mapped_column(Integer, ForeignKey("metrics.id"), nullable=False)
+    metric: Mapped["Metrics"] = relationship("Metrics", back_populates="values")
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    value_id: Mapped[int] = mapped_column(Integer, ForeignKey("possible_metric_values.id"), nullable=False)
+    value: Mapped["PossibleMetricValue"] = relationship("PossibleMetricValue", back_populates="metric_values")
+
+    def __repr__(self):
+        return f"<MetricsValue(id={self.id}, metric_id={self.metric_id}, value={self.value}, timestamp='{self.timestamp}')>"
+    
+class PossibleMetricValue(Base):
+    """Modelo de valor posible de métrica para definir los valores posibles de una métrica"""
+    __tablename__ = "possible_metric_values"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    metric_id: Mapped[int] = mapped_column(Integer, ForeignKey("metrics.id"), nullable=False)
+    metric: Mapped["Metrics"] = relationship("Metrics", back_populates="possible_values")
+    value: Mapped[int] = mapped_column(Integer, nullable=False)
+    name: Mapped[str] = mapped_column(String(50), nullable=False)  # Nombre descriptivo del valor posible, ej. 1 = bajo, 2 = medio, 3 = alto
+    emoji: Mapped[str | None] = mapped_column(String(10), nullable=True)  # Emoji o cadena asociada al valor posible para su presentación visual
+    color: Mapped[str | None] = mapped_column(String(7), nullable=True, default="#ffffff")  # Color asociado al valor posible para su presentación visual
+    metric_values: Mapped[list["MetricsValue"]] = relationship("MetricsValue", back_populates="value")  # Relación inversa para acceder a los valores de métrica que tienen este valor posible
+
+    def __repr__(self):
+        return f"<PossibleMetricValue(id={self.id}, metric_id={self.metric_id}, value={self.value}, name='{self.name}')>"

@@ -1,4 +1,4 @@
-# EventService.py - Servicio para manejar eventos en la aplicación
+# app/services/eventService.py - Servicio para manejar eventos en la aplicación
 from app.models.event import Event
 from app.services.eventRepetitionService import calculateExtraRepetition
 from app.schemas import EventCreate, EventUpdate, EventResponse
@@ -21,7 +21,7 @@ def createEvent(EventCreate: EventCreate, db: Session) -> EventResponse:
     validateEvent(EventCreate)
     extra_repetition = calculateExtraRepetition(EventCreate.start_time, EventCreate.repetition_id)
     if EventCreate.type_id == 0 and EventCreate.task_list_id == None:
-        EventCreate.task_list_id = 0
+        EventCreate.task_list_id = 0 #TODO: Deberia buscar el special 0
 
     db_event = Event(
         title=EventCreate.title,

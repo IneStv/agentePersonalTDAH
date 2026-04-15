@@ -1,4 +1,4 @@
-# Task list
+# app/schemas/task_lists.py - Esquemas de Pydantic para las listas de tareas
 from pydantic import BaseModel, ConfigDict
 from app.schemas.event import EventResponse
 

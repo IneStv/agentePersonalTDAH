@@ -25,7 +25,7 @@ def getEventStatusById(event_status_id: int, db : Session) -> EventStatusRespons
 
 def getAllEventStatuses(db : Session) -> list[EventStatusResponse]:
     """Obtiene todos los estados de eventos"""
-    return [EventStatusResponse.model_validate(status) for status in db.query(EventStatus).order_by(EventStatus.position).all()]
+    return [EventStatusResponse.model_validate(status) for status in db.query(EventStatus).order_by(EventStatus.position.asc()).all()]
 
 def updateEventStatus(event_status_id: int, EventStatusUpdate: EventStatusUpdate, db : Session) -> EventStatusResponse | None:
     """Actualiza un estado de evento existente"""

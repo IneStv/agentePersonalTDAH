@@ -1,4 +1,4 @@
-# Event type
+# app/schemas/event_types.py - Esquemas de Pydantic para los tipos de eventos
 from app.models.event import EffectEnum
 from pydantic import BaseModel, ConfigDict
 

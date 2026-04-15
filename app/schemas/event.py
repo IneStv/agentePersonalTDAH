@@ -1,4 +1,4 @@
-# Event
+# app/schemas/event.py - Esquemas de Pydantic para los eventos
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict
 from app.schemas.event_status import EventStatusResponse

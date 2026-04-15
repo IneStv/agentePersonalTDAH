@@ -1,4 +1,4 @@
-#EventStatus schemas
+# app/schemas/event_status.py - Esquemas de Pydantic para los estados de eventos
 from pydantic import BaseModel, ConfigDict
 
 # Event status
