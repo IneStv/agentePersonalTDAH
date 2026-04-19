@@ -9,6 +9,7 @@ class PossibleMetricValueResponse(BaseModel):
     name: str
     emoji: str | None
     color: str | None
+    metric_id: int
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -119,6 +119,21 @@ def updatePossibleMetricValue(value_id: int, value: PossibleMetricValueCreate, d
     db.refresh(existing_value)
     return PossibleMetricValueResponse.model_validate(existing_value)
 
+def updateMetricValue(metric_value_id: int, metric_value: MetricsValueCreate, db: Session) -> MetricsValueResponse | None:
+    """Actualiza un valor existente para una métrica específica"""
+    existing_metric_value = db.query(MetricsValue).filter(MetricsValue.id == metric_value_id).first()
+    if not existing_metric_value:
+        return None
+    
+    if metric_value.value_id is not None:
+        existing_metric_value.value_id = metric_value.value_id
+    if metric_value.timestamp is not None:
+        existing_metric_value.timestamp = metric_value.timestamp
+    
+    db.commit()
+    db.refresh(existing_metric_value)
+    return MetricsValueResponse.model_validate(existing_metric_value)
+
 #region Delete
 
 def deleteMetric(metric_id: int, db: Session) -> bool:
@@ -167,14 +182,14 @@ def listMetrics(skip: int, limit: int, db: Session) -> list[MetricsResponse]:
     metrics = db.query(Metrics).order_by(Metrics.id).offset(skip).limit(limit).all()
     return [MetricsResponse.model_validate(metric) for metric in metrics]
 
-def listPossibleMetricValues(metric_id: int, db: Session) -> list[PossibleMetricValueResponse]:
+def listPossibleMetricValues(metric_id: int, skip: int, limit: int, db: Session) -> list[PossibleMetricValueResponse]:
     """Lista todos los valores posibles para una métrica específica"""
-    values = db.query(PossibleMetricValue).filter(PossibleMetricValue.metric_id == metric_id).order_by(PossibleMetricValue.value.asc()).all()
+    values = db.query(PossibleMetricValue).filter(PossibleMetricValue.metric_id == metric_id).order_by(PossibleMetricValue.value.asc()).offset(skip).limit(limit).all()
     return [PossibleMetricValueResponse.model_validate(value) for value in values]
 
-def listMetricValues(metric_id: int, db: Session) -> list[MetricsValueResponse]:
+def listMetricValues(metric_id: int, skip: int, limit: int, db: Session) -> list[MetricsValueResponse]:
     """Lista todos los valores registrados para una métrica específica"""
-    metric_values = db.query(MetricsValue).filter(MetricsValue.metric_id == metric_id).order_by(MetricsValue.timestamp.desc()).all()
+    metric_values = db.query(MetricsValue).filter(MetricsValue.metric_id == metric_id).order_by(MetricsValue.timestamp.desc()).offset(skip).limit(limit).all()
     return [MetricsValueResponse.model_validate(metric_value) for metric_value in metric_values]
 
 #region Get

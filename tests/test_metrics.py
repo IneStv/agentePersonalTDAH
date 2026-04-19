@@ -2,7 +2,8 @@
 print("=== Tests Metrics ===")
 from datetime import datetime
 from sqlalchemy.orm import Session
-from app.services.metricsService import createMetric, createPossibleMetricValue, createMetricValue, MetricsException
+from app.schemas.metrics import MetricsUpdate
+from app.services.metricsService import createMetric, createPossibleMetricValue, createMetricValue, MetricsException, updateMetric, getMetric
 from app.schemas import MetricsCreate, PossibleMetricValueCreate, MetricsValueCreate
 from app.models.event import FrequencyEnum, PresentationEnum, Metrics, PossibleMetricValue, MetricsValue
 
@@ -83,3 +84,77 @@ def test_create_metric_value(db_session: Session):
     assert metric_value is not None
     assert metric_value.metric_id == metric_value_data.metric_id
     assert metric_value.value_id == metric_value_data.value_id
+
+def test_update_metric(db_session: Session):
+    """Prueba la actualización de una métrica existente"""
+    metric = create_metric(db_session)
+    update_data = MetricsUpdate(
+        name="Updated Metric",
+        frequency=FrequencyEnum.weekly.value,
+        presentation=PresentationEnum.arriba.value,
+        ask=False
+    )
+    response = updateMetric(metric.id, update_data, db_session)
+
+    updated_metric = db_session.query(Metrics).filter_by(id=metric.id).first()
+
+    assert updated_metric is not None
+    assert updated_metric.name == update_data.name
+    assert updated_metric.frequency.value == update_data.frequency
+    assert updated_metric.presentation != None
+    assert updated_metric.presentation.value == update_data.presentation
+    assert updated_metric.ask == update_data.ask
+
+def test_get_metric(db_session: Session):
+    """Prueba la obtención de una métrica específica"""
+    metric = create_metric(db_session)
+    possible_value1 = create_possible_metric_value(db_session, metric.id, value=1, name="Value 1")
+    possible_value2 = create_possible_metric_value(db_session, metric.id, value=2, name="Value 2")
+
+    date1 = datetime.fromisoformat("2024-06-01T12:00:00Z")
+    date2 = datetime.fromisoformat("2024-06-02T12:00:01Z")
+    date3 = datetime.fromisoformat("2024-06-03T12:00:02Z")
+    metric_value_data1 = MetricsValueCreate(
+        metric_id=metric.id,
+        value_id=possible_value1.id,
+        timestamp=date1,
+    )
+    metric_value_data2 = MetricsValueCreate(
+        metric_id=metric.id,
+        value_id=possible_value2.id,
+        timestamp=date2,
+    )
+    metric_value_data3 = MetricsValueCreate(
+        metric_id=metric.id,
+        value_id=possible_value2.id,
+        timestamp=date3,
+    )
+
+    createMetricValue(metric_value_data1, db_session)
+    createMetricValue(metric_value_data2, db_session)
+    createMetricValue(metric_value_data3, db_session)
+
+    response = getMetric(metric.id, db_session)
+    assert response is not None
+    assert response.id == metric.id
+    list_possible_values = list(response.possible_values)
+
+    assert len(list_possible_values) == 2 #Los valores estar ordenados por valor de menor a mayor
+    assert list_possible_values[0].metric_id == metric.id
+    assert list_possible_values[0].id == possible_value1.id
+    assert list_possible_values[1].metric_id == metric.id
+    assert list_possible_values[1].id == possible_value2.id  
+
+    list_values = list(response.values) #Los valores deben estar ordenados por timestamp de más reciente a más antiguo
+    assert len(list_values) == 3 #Usamos timestamp para que no tenga el cuenta la tz xd
+
+    assert list_values[0].metric_id == metric.id
+    assert list_values[0].value_id == possible_value2.id
+    assert list_values[0].timestamp.timestamp() == date3.timestamp()
+    assert list_values[1].metric_id == metric.id
+    assert list_values[1].value_id == possible_value2.id
+    assert list_values[1].timestamp.timestamp() == date2.timestamp()
+    assert list_values[2].metric_id == metric.id
+    assert list_values[2].value_id == possible_value1.id
+    assert list_values[2].timestamp.timestamp() == date1.timestamp()
+

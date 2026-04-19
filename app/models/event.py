@@ -145,7 +145,7 @@ class Metrics(Base):
     presentation :Mapped[PresentationEnum | None] = mapped_column(SqlEnum(PresentationEnum), nullable=True, default=PresentationEnum.abajo_derecha)
     ask: Mapped[bool] = mapped_column(Boolean, default=False)  # Si es true se le preguntará al usuario si durante el periodo anterior no establecio un valor a la metrica
     values: Mapped[list["MetricsValue"]] = relationship("MetricsValue", back_populates="metric", cascade="all, delete-orphan", order_by="MetricsValue.timestamp.desc()")  # Relación con los valores de la métrica, se eliminan en cascada al eliminar la métrica
-    possible_values: Mapped[list["PossibleMetricValue"]] = relationship("PossibleMetricValue", back_populates="metric", cascade="all, delete-orphan")  # Relación con los valores posibles de la métrica, se eliminan en cascada al eliminar la métrica
+    possible_values: Mapped[list["PossibleMetricValue"]] = relationship("PossibleMetricValue", back_populates="metric", cascade="all, delete-orphan", order_by="PossibleMetricValue.value")  # Relación con los valores posibles de la métrica, se eliminan en cascada al eliminar la métrica
     #Debe tener valores posibles para poder almacenarlo
     def __repr__(self):
         return f"<Metrics(id={self.id}, name='{self.name}')>"
