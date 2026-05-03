@@ -35,3 +35,6 @@ def test_list_event_types(db_session):
     # Listar
     types = getAllEventTypes(db_session)
     assert len(types) >= 2
+
+# Tests faltantes:
+# deleteEventType

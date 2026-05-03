@@ -143,3 +143,6 @@ def test_calculate_special_task_list(db_session : Session):
     assert next_month_task_updated is not None
     assert none_list is not None
     assert next_month_task_updated.task_list_id == none_list.id
+
+# Tests faltantes:
+# getTaskListsBySpecial

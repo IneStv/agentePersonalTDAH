@@ -48,3 +48,7 @@ def test_delete_event(db_session):
     # Eliminar
     assert deleteEvent(ev_out.id, db_session) is True
     assert getEvent(ev_out.id, db_session) is None
+
+
+# Tests faltantes:
+# List events

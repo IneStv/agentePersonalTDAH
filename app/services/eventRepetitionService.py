@@ -82,7 +82,7 @@ def getTodayEvents(today: datetime, db : Session) -> list[EventResponse]:
 
     return [EventResponse.model_validate(event) for event in events]
 
-def list_repetitions(db : Session) -> list[EventRepetitionResponse]:
+def listRepetitions(db : Session) -> list[EventRepetitionResponse]:
     """Lista las repeticiones de eventos"""
     db_repetitions = db.query(Repetition).all()
     return [EventRepetitionResponse.model_validate(repetition) for repetition in db_repetitions]

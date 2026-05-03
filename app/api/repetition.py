@@ -42,7 +42,7 @@ def get_events_happening_on_date(date: str, db: Session = Depends(get_db)) -> Li
 def list_repetitions(db: Session = Depends(get_db)) -> ListEventRepetitionsResponse:
     """Listas todas las opciones de repetición disponibles"""
     try:
-        db_repetitions = eventRepetitionService.list_repetitions(db)
+        db_repetitions = eventRepetitionService.listRepetitions(db)
     except eventRepetitionService.RepetitionException as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     return ListEventRepetitionsResponse(repetitions=db_repetitions, skip=0, limit=len(db_repetitions))

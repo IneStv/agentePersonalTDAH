@@ -1,6 +1,6 @@
 # test/test_metrics.py
 print("=== Tests Metrics ===")
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from app.schemas.metrics import MetricsUpdate
 from app.services.metricsService import createMetric, createPossibleMetricValue, createMetricValue, MetricsException, updateMetric, getMetric
@@ -105,6 +105,12 @@ def test_update_metric(db_session: Session):
     assert updated_metric.presentation.value == update_data.presentation
     assert updated_metric.ask == update_data.ask
 
+def to_utc_ts(dt):
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc).timestamp()
+    return dt.astimezone(timezone.utc).timestamp()
+
+
 def test_get_metric(db_session: Session):
     """Prueba la obtención de una métrica específica"""
     metric = create_metric(db_session)
@@ -146,15 +152,26 @@ def test_get_metric(db_session: Session):
     assert list_possible_values[1].id == possible_value2.id  
 
     list_values = list(response.values) #Los valores deben estar ordenados por timestamp de más reciente a más antiguo
-    assert len(list_values) == 3 #Usamos timestamp para que no tenga el cuenta la tz xd
+    assert len(list_values) == 3 #Usamos timestamp para que no tenga el cuenta la tz (no funciona tampoco)
 
     assert list_values[0].metric_id == metric.id
     assert list_values[0].value_id == possible_value2.id
-    assert list_values[0].timestamp.timestamp() == date3.timestamp()
+    assert to_utc_ts(list_values[0].timestamp) == to_utc_ts(date3)
     assert list_values[1].metric_id == metric.id
     assert list_values[1].value_id == possible_value2.id
-    assert list_values[1].timestamp.timestamp() == date2.timestamp()
+    assert to_utc_ts(list_values[1].timestamp) == to_utc_ts(date2)
     assert list_values[2].metric_id == metric.id
     assert list_values[2].value_id == possible_value1.id
-    assert list_values[2].timestamp.timestamp() == date1.timestamp()
+    assert to_utc_ts(list_values[2].timestamp) == to_utc_ts(date1)
 
+# Tests pendientes:
+# updatePossibleMetricValue
+# updateMetricValue
+# deleteMetric
+# deletePossibleMetricValue
+# deleteMetricValue
+# listMetrics
+# listPossibleMetricValues
+# listMetricValues
+# getPossibleMetricValue
+# getMetricValue

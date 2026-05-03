@@ -39,3 +39,6 @@ def test_list_event_statuses(db_session):
     # Listar
     statuses = getAllEventStatuses(db_session)
     assert len(statuses) >= 2
+
+# Tests faltantes:
+# deleteEventStatus
