@@ -1,20 +1,22 @@
-print("\n=== Tests Eventos ===")
-
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 
 from app.services.eventService import (
-    createEvent,
-    getEvent,
-    updateEvent,
-    deleteEvent,
     EventCreate,
-    EventUpdate
+    EventUpdate,
+    createEvent,
+    deleteEvent,
+    getEvent,
+    listEvents,
+    updateEvent,
 )
 
-def create_test_event(db_session):
+print("\n=== Tests Eventos ===")
+
+
+def create_test_event(db_session, title="Test Event", description="desc"):
     """Función auxiliar para crear un evento de prueba"""
     start = datetime.now(timezone.utc) + timedelta(days=1)
-    ev_in = EventCreate(title="Test Event", description="desc", start_time=start)
+    ev_in = EventCreate(title=title, description=description, start_time=start)
     return createEvent(ev_in, db_session)
 
 
@@ -25,6 +27,7 @@ def test_create_event(db_session):
     ev_out = createEvent(ev_in, db_session)
     assert ev_out.id is not None
     assert ev_out.title == "Test Event"
+
 
 def test_get_event(db_session):
     ev_out = create_test_event(db_session)
@@ -50,5 +53,13 @@ def test_delete_event(db_session):
     assert getEvent(ev_out.id, db_session) is None
 
 
-# Tests faltantes:
-# List events
+def test_list_events(db_session):
+    ev_out = create_test_event(db_session)
+    ev_out2 = create_test_event(db_session, title="Another Event")
+    # Listar
+    events = listEvents(0, 10, db_session)
+    assert len(events) == 2
+    assert events[0].title == "Test Event"
+    assert events[0].id == ev_out.id
+    assert events[1].title == "Another Event"
+    assert events[1].id == ev_out2.id

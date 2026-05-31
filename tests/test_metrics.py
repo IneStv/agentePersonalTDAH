@@ -1,36 +1,52 @@
 # test/test_metrics.py
-print("=== Tests Metrics ===")
 from datetime import datetime, timezone
-from sqlalchemy.orm import Session
-from app.schemas.metrics import MetricsUpdate
-from app.services.metricsService import createMetric, createPossibleMetricValue, createMetricValue, MetricsException, updateMetric, getMetric
-from app.schemas import MetricsCreate, PossibleMetricValueCreate, MetricsValueCreate
-from app.models.event import FrequencyEnum, PresentationEnum, Metrics, PossibleMetricValue, MetricsValue
 
-def create_metric(db : Session, name: str = "Test Metric") -> Metrics:
+from sqlalchemy.orm import Session
+
+from app.models.event import (
+    FrequencyEnum,
+    Metrics,
+    MetricsValue,
+    PossibleMetricValue,
+    PresentationEnum,
+)
+from app.schemas import MetricsCreate, MetricsValueCreate, PossibleMetricValueCreate
+from app.schemas.metrics import MetricsUpdate
+from app.services.metricsService import (
+    createMetric,
+    createMetricValue,
+    createPossibleMetricValue,
+    getMetric,
+    updateMetric,
+)
+
+print("=== Tests Metrics ===")
+
+
+def create_metric(db: Session, name: str = "Test Metric") -> Metrics:
     """Crea una métrica de prueba en la base de datos"""
     metric = Metrics(
         name=name,
         frequency=FrequencyEnum.daily.value,
         presentation=PresentationEnum.abajo.value,
-        ask=True
+        ask=True,
     )
     db.add(metric)
     db.commit()
     db.refresh(metric)
     return metric
 
-def create_possible_metric_value(db: Session, metric_id: int, value: int = 1, name: str = "Possible Value 1") -> PossibleMetricValue:
+
+def create_possible_metric_value(
+    db: Session, metric_id: int, value: int = 1, name: str = "Possible Value 1"
+) -> PossibleMetricValue:
     """Crea un valor posible de métrica de prueba en la base de datos"""
-    possible_value = PossibleMetricValue(
-        metric_id=metric_id,
-        value=value,
-        name=name
-    )
+    possible_value = PossibleMetricValue(metric_id=metric_id, value=value, name=name)
     db.add(possible_value)
     db.commit()
     db.refresh(possible_value)
     return possible_value
+
 
 def test_create_metric(db_session: Session):
     """Prueba la creación de una métrica"""
@@ -39,7 +55,7 @@ def test_create_metric(db_session: Session):
         frequency=FrequencyEnum.daily.value,
         presentation=PresentationEnum.abajo.value,
         ask=True,
-        possible_values=None
+        possible_values=None,
     )
     response = createMetric(metric_data, db_session)
 
@@ -48,17 +64,16 @@ def test_create_metric(db_session: Session):
     assert metric is not None
     assert metric.name == metric_data.name
     assert metric.frequency.value == metric_data.frequency
-    assert metric.presentation != None
+    assert metric.presentation is not None
     assert metric.presentation.value == metric_data.presentation
     assert metric.ask == metric_data.ask
+
 
 def test_create_possible_metric_value(db_session: Session):
     """Prueba la creación de un valor posible para una métrica"""
     metric = create_metric(db_session)
     possible_value_data = PossibleMetricValueCreate(
-        metric_id=metric.id,
-        value=1,
-        name="Possible Value 1"
+        metric_id=metric.id, value=1, name="Possible Value 1"
     )
     response = createPossibleMetricValue(possible_value_data, db_session)
 
@@ -68,6 +83,7 @@ def test_create_possible_metric_value(db_session: Session):
     assert possible.value == possible_value_data.value
     assert possible.name == possible_value_data.name
 
+
 def test_create_metric_value(db_session: Session):
     """Prueba la creación de un valor para una métrica"""
     metric = create_metric(db_session)
@@ -75,15 +91,16 @@ def test_create_metric_value(db_session: Session):
     metric_value_data = MetricsValueCreate(
         metric_id=metric.id,
         value_id=possible.id,
-        timestamp= datetime.fromisoformat("2024-06-01T12:00:00Z"),
+        timestamp=datetime.fromisoformat("2024-06-01T12:00:00Z"),
     )
     response = createMetricValue(metric_value_data, db_session)
 
     metric_value = db_session.query(MetricsValue).filter_by(id=response.id).first()
-    
+
     assert metric_value is not None
     assert metric_value.metric_id == metric_value_data.metric_id
     assert metric_value.value_id == metric_value_data.value_id
+
 
 def test_update_metric(db_session: Session):
     """Prueba la actualización de una métrica existente"""
@@ -92,18 +109,19 @@ def test_update_metric(db_session: Session):
         name="Updated Metric",
         frequency=FrequencyEnum.weekly.value,
         presentation=PresentationEnum.arriba.value,
-        ask=False
+        ask=False,
     )
-    response = updateMetric(metric.id, update_data, db_session)
+    updateMetric(metric.id, update_data, db_session)
 
     updated_metric = db_session.query(Metrics).filter_by(id=metric.id).first()
 
     assert updated_metric is not None
     assert updated_metric.name == update_data.name
     assert updated_metric.frequency.value == update_data.frequency
-    assert updated_metric.presentation != None
+    assert updated_metric.presentation is not None
     assert updated_metric.presentation.value == update_data.presentation
     assert updated_metric.ask == update_data.ask
+
 
 def to_utc_ts(dt):
     if dt.tzinfo is None:
@@ -114,8 +132,12 @@ def to_utc_ts(dt):
 def test_get_metric(db_session: Session):
     """Prueba la obtención de una métrica específica"""
     metric = create_metric(db_session)
-    possible_value1 = create_possible_metric_value(db_session, metric.id, value=1, name="Value 1")
-    possible_value2 = create_possible_metric_value(db_session, metric.id, value=2, name="Value 2")
+    possible_value1 = create_possible_metric_value(
+        db_session, metric.id, value=1, name="Value 1"
+    )
+    possible_value2 = create_possible_metric_value(
+        db_session, metric.id, value=2, name="Value 2"
+    )
 
     date1 = datetime.fromisoformat("2024-06-01T12:00:00Z")
     date2 = datetime.fromisoformat("2024-06-02T12:00:01Z")
@@ -145,14 +167,20 @@ def test_get_metric(db_session: Session):
     assert response.id == metric.id
     list_possible_values = list(response.possible_values)
 
-    assert len(list_possible_values) == 2 #Los valores estar ordenados por valor de menor a mayor
+    assert (
+        len(list_possible_values) == 2
+    )  # Los valores estar ordenados por valor de menor a mayor
     assert list_possible_values[0].metric_id == metric.id
     assert list_possible_values[0].id == possible_value1.id
     assert list_possible_values[1].metric_id == metric.id
-    assert list_possible_values[1].id == possible_value2.id  
+    assert list_possible_values[1].id == possible_value2.id
 
-    list_values = list(response.values) #Los valores deben estar ordenados por timestamp de más reciente a más antiguo
-    assert len(list_values) == 3 #Usamos timestamp para que no tenga el cuenta la tz (no funciona tampoco)
+    list_values = list(
+        response.values
+    )  # Los valores deben estar ordenados por timestamp de más reciente a más antiguo
+    assert (
+        len(list_values) == 3
+    )  # Usamos timestamp para que no tenga el cuenta la tz (no funciona tampoco)
 
     assert list_values[0].metric_id == metric.id
     assert list_values[0].value_id == possible_value2.id
@@ -163,6 +191,7 @@ def test_get_metric(db_session: Session):
     assert list_values[2].metric_id == metric.id
     assert list_values[2].value_id == possible_value1.id
     assert to_utc_ts(list_values[2].timestamp) == to_utc_ts(date1)
+
 
 # Tests pendientes:
 # updatePossibleMetricValue
