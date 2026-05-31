@@ -1,0 +1,10 @@
+[run]
+omit =
+    .venv/**
+    tests/**
+    app/api/**
+    app/mcp/**
+    app/core/**
+    app/models/**
+    app/schemas/**
+    main.py

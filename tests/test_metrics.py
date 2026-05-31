@@ -11,13 +11,19 @@ from app.models.event import (
     PresentationEnum,
 )
 from app.schemas import MetricsCreate, MetricsValueCreate, PossibleMetricValueCreate
-from app.schemas.metrics import MetricsUpdate
+from app.schemas.metrics import (
+    MetricsUpdate,
+    MetricsValueUpdate,
+    PossibleMetricValueUpdate,
+)
 from app.services.metricsService import (
     createMetric,
     createMetricValue,
     createPossibleMetricValue,
     getMetric,
     updateMetric,
+    updateMetricValue,
+    updatePossibleMetricValue,
 )
 
 print("=== Tests Metrics ===")
@@ -193,9 +199,58 @@ def test_get_metric(db_session: Session):
     assert to_utc_ts(list_values[2].timestamp) == to_utc_ts(date1)
 
 
+def test_update_possible_metric_value(db_session: Session):
+    """Prueba la actualización de un valor posible de métrica"""
+    metric = create_metric(db_session)
+    possible_value = create_possible_metric_value(db_session, metric.id)
+
+    update_data = PossibleMetricValueUpdate(value=10, name="Updated Possible Value")
+    responseData = updatePossibleMetricValue(possible_value.id, update_data, db_session)
+    assert responseData is not None  # Lo encuentra
+
+    updated_possible_value = (
+        db_session.query(PossibleMetricValue).filter_by(id=possible_value.id).first()
+    )
+
+    assert updated_possible_value is not None
+    assert (
+        updated_possible_value.metric_id == possible_value.metric_id
+    )  # Debe mantenerlo si no se cambia
+    assert updated_possible_value.value == update_data.value
+    assert updated_possible_value.name == update_data.name
+
+
+def test_update_metric_value(db_session: Session):
+    """Prueba la actualización de un valor de métrica"""
+    metric = create_metric(db_session)
+    possible_value = create_possible_metric_value(db_session, metric.id)
+    metric_value_data = MetricsValueCreate(
+        metric_id=metric.id,
+        value_id=possible_value.id,
+        timestamp=datetime.fromisoformat("2024-06-01T12:00:00Z"),
+    )
+    metric_value = createMetricValue(metric_value_data, db_session)
+
+    new_possible_value = create_possible_metric_value(
+        db_session, metric.id, value=20, name="New Possible Value"
+    )
+    update_data = MetricsValueUpdate(
+        value_id=new_possible_value.id,
+        timestamp=datetime.fromisoformat("2024-06-02T12:00:00Z"),
+    )
+    responseData = updateMetricValue(metric_value.id, update_data, db_session)
+    assert responseData is not None  # Lo encuentra
+
+    updated_metric_value = (
+        db_session.query(MetricsValue).filter_by(id=metric_value.id).first()
+    )
+
+    assert updated_metric_value is not None
+    assert updated_metric_value.value_id == update_data.value_id
+    assert to_utc_ts(updated_metric_value.timestamp) == to_utc_ts(update_data.timestamp)
+
+
 # Tests pendientes:
-# updatePossibleMetricValue
-# updateMetricValue
 # deleteMetric
 # deletePossibleMetricValue
 # deleteMetricValue

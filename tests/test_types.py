@@ -2,6 +2,7 @@ from app.services.eventTypeService import (
     EventTypeCreate,
     EventTypeUpdate,
     createEventType,
+    deleteEventType,
     getAllEventTypes,
     getEventTypeById,
     updateEventType,
@@ -50,5 +51,10 @@ def test_list_event_types(db_session):
     assert len(types) >= 2
 
 
-# Tests faltantes:
-# deleteEventType
+def test_delete_event_type(db_session):
+    et_out = create_test_event_type(db_session)
+    # Eliminar
+    deleteEventType(et_out.id, db_session)
+    # Verificar eliminación
+    deleted = getEventTypeById(et_out.id, db_session)
+    assert deleted is None

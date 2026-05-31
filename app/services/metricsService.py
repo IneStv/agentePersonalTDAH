@@ -2,16 +2,30 @@
 from datetime import datetime
 
 from sqlalchemy.orm import Session
+
 from app.models import Metrics, MetricsValue, PossibleMetricValue
-from app.schemas import MetricsCreate, MetricsValueCreate, PossibleMetricValueCreate, MetricsResponse, MetricsValueResponse, PossibleMetricValueResponse, MetricsUpdate
 from app.models.event import FrequencyEnum, PresentationEnum
-from app.schemas.metrics import MetricsCompleteResponse
+from app.schemas import (
+    MetricsCreate,
+    MetricsResponse,
+    MetricsUpdate,
+    MetricsValueCreate,
+    MetricsValueResponse,
+    PossibleMetricValueCreate,
+    PossibleMetricValueResponse,
+    PossibleMetricValueUpdate,
+)
+from app.schemas.metrics import MetricsCompleteResponse, MetricsValueUpdate
+
 
 class MetricsException(Exception):
     """Excepción personalizada para errores relacionados con las métricas"""
+
     pass
 
-#region Create
+
+# region Create
+
 
 def createMetric(metric: MetricsCreate, db: Session) -> MetricsResponse:
     """Crea una nueva métrica en la base de datos"""
@@ -20,92 +34,105 @@ def createMetric(metric: MetricsCreate, db: Session) -> MetricsResponse:
         raise MetricsException(f"Frecuencia no válida: {metric.frequency}")
     if metric.presentation not in PresentationEnum.__members__:
         raise MetricsException(f"Presentación no válida: {metric.presentation}")
-    
+
     new_metric = Metrics(
         name=metric.name,
         frequency=metric.frequency,
         presentation=metric.presentation,
-        ask=metric.ask
+        ask=metric.ask,
     )
     db.add(new_metric)
     if metric.possible_values:
-        #Bucle para agregar los posibles valores de la métrica de 0 a possible_values
+        # Bucle para agregar los posibles valores de la métrica de 0 a possible_values
         for value in range(metric.possible_values):
             new_value = PossibleMetricValue(
-                value=value,
-                name=str(value),
-                metric_id=new_metric.id
+                value=value, name=str(value), metric_id=new_metric.id
             )
             db.add(new_value)
     db.commit()
     db.refresh(new_metric)
     return MetricsResponse.model_validate(new_metric)
 
-def createPossibleMetricValue(value: PossibleMetricValueCreate, db: Session) -> PossibleMetricValueResponse:
+
+def createPossibleMetricValue(
+    value: PossibleMetricValueCreate, db: Session
+) -> PossibleMetricValueResponse:
     """Crea un nuevo valor posible para una métrica específica"""
     new_value = PossibleMetricValue(
         value=value.value,
         name=value.name,
         emoji=value.emoji,
         color=value.color,
-        metric_id=value.metric_id
+        metric_id=value.metric_id,
     )
     db.add(new_value)
     db.commit()
     db.refresh(new_value)
     return PossibleMetricValueResponse.model_validate(new_value)
 
-def createMetricValue(metric_value: MetricsValueCreate, db: Session) -> MetricsValueResponse:
+
+def createMetricValue(
+    metric_value: MetricsValueCreate, db: Session
+) -> MetricsValueResponse:
     """Crea un nuevo valor para una métrica específica"""
     if metric_value.timestamp is None:
         metric_value.timestamp = datetime.now()
     new_metric_value = MetricsValue(
         metric_id=metric_value.metric_id,
         value_id=metric_value.value_id,
-        timestamp=metric_value.timestamp
+        timestamp=metric_value.timestamp,
     )
     db.add(new_metric_value)
     db.commit()
     db.refresh(new_metric_value)
     return MetricsValueResponse.model_validate(new_metric_value)
 
-#region Update
 
-def updateMetric(metric_id: int, metric: MetricsUpdate, db: Session) -> MetricsResponse | None:
+# region Update
+
+
+def updateMetric(
+    metric_id: int, metric: MetricsUpdate, db: Session
+) -> MetricsResponse | None:
     """Actualiza una métrica existente en la base de datos"""
     existing_metric = db.query(Metrics).filter(Metrics.id == metric_id).first()
     if not existing_metric:
         return None
-    
+
     if metric.name is not None:
         existing_metric.name = metric.name
 
     if metric.frequency is not None:
-        frequency  = FrequencyEnum[metric.frequency]
+        frequency = FrequencyEnum[metric.frequency]
         if frequency is not None:
             existing_metric.frequency = frequency
         else:
             raise MetricsException(f"Frecuencia no válida: {metric.frequency}")
-        
+
     if metric.presentation is not None:
         presentation = PresentationEnum[metric.presentation]
         if presentation is not None:
             existing_metric.presentation = presentation
         else:
             raise MetricsException(f"Presentación no válida: {metric.presentation}")
-    
+
     if metric.ask is not None:
         existing_metric.ask = metric.ask
     db.commit()
     db.refresh(existing_metric)
     return MetricsResponse.model_validate(existing_metric)
 
-def updatePossibleMetricValue(value_id: int, value: PossibleMetricValueCreate, db: Session) -> PossibleMetricValueResponse | None:
+
+def updatePossibleMetricValue(
+    value_id: int, value: PossibleMetricValueUpdate, db: Session
+) -> PossibleMetricValueResponse | None:
     """Actualiza un valor posible existente para una métrica específica"""
-    existing_value = db.query(PossibleMetricValue).filter(PossibleMetricValue.id == value_id).first()
+    existing_value = (
+        db.query(PossibleMetricValue).filter(PossibleMetricValue.id == value_id).first()
+    )
     if not existing_value:
         return None
-    
+
     if value.value is not None:
         existing_value.value = value.value
     if value.name is not None:
@@ -114,27 +141,34 @@ def updatePossibleMetricValue(value_id: int, value: PossibleMetricValueCreate, d
         existing_value.emoji = value.emoji
     if value.color is not None:
         existing_value.color = value.color
-    
+
     db.commit()
     db.refresh(existing_value)
     return PossibleMetricValueResponse.model_validate(existing_value)
 
-def updateMetricValue(metric_value_id: int, metric_value: MetricsValueCreate, db: Session) -> MetricsValueResponse | None:
+
+def updateMetricValue(
+    metric_value_id: int, metric_value: MetricsValueUpdate, db: Session
+) -> MetricsValueResponse | None:
     """Actualiza un valor existente para una métrica específica"""
-    existing_metric_value = db.query(MetricsValue).filter(MetricsValue.id == metric_value_id).first()
+    existing_metric_value = (
+        db.query(MetricsValue).filter(MetricsValue.id == metric_value_id).first()
+    )
     if not existing_metric_value:
         return None
-    
+
     if metric_value.value_id is not None:
         existing_metric_value.value_id = metric_value.value_id
     if metric_value.timestamp is not None:
         existing_metric_value.timestamp = metric_value.timestamp
-    
+
     db.commit()
     db.refresh(existing_metric_value)
     return MetricsValueResponse.model_validate(existing_metric_value)
 
-#region Delete
+
+# region Delete
+
 
 def deleteMetric(metric_id: int, db: Session) -> bool:
     """Elimina una métrica de la base de datos"""
@@ -149,9 +183,12 @@ def deleteMetric(metric_id: int, db: Session) -> bool:
         db.rollback()
         return False
 
+
 def deletePossibleMetricValue(value_id: int, db: Session) -> bool:
     """Elimina un valor posible de una métrica específica"""
-    existing_value = db.query(PossibleMetricValue).filter(PossibleMetricValue.id == value_id).first()
+    existing_value = (
+        db.query(PossibleMetricValue).filter(PossibleMetricValue.id == value_id).first()
+    )
     if not existing_value:
         return False
     try:
@@ -162,9 +199,12 @@ def deletePossibleMetricValue(value_id: int, db: Session) -> bool:
         db.rollback()
         return False
 
+
 def deleteMetricValue(metric_value_id: int, db: Session) -> bool:
     """Elimina un valor de una métrica específica"""
-    existing_metric_value = db.query(MetricsValue).filter(MetricsValue.id == metric_value_id).first()
+    existing_metric_value = (
+        db.query(MetricsValue).filter(MetricsValue.id == metric_value_id).first()
+    )
     if not existing_metric_value:
         return False
     try:
@@ -174,25 +214,52 @@ def deleteMetricValue(metric_value_id: int, db: Session) -> bool:
     except Exception:
         db.rollback()
         return False
-    
-#region List
+
+
+# region List
+
 
 def listMetrics(skip: int, limit: int, db: Session) -> list[MetricsResponse]:
     """Lista todas las métricas disponibles en la base de datos"""
     metrics = db.query(Metrics).order_by(Metrics.id).offset(skip).limit(limit).all()
     return [MetricsResponse.model_validate(metric) for metric in metrics]
 
-def listPossibleMetricValues(metric_id: int, skip: int, limit: int, db: Session) -> list[PossibleMetricValueResponse]:
+
+def listPossibleMetricValues(
+    metric_id: int, skip: int, limit: int, db: Session
+) -> list[PossibleMetricValueResponse]:
     """Lista todos los valores posibles para una métrica específica"""
-    values = db.query(PossibleMetricValue).filter(PossibleMetricValue.metric_id == metric_id).order_by(PossibleMetricValue.value.asc()).offset(skip).limit(limit).all()
+    values = (
+        db.query(PossibleMetricValue)
+        .filter(PossibleMetricValue.metric_id == metric_id)
+        .order_by(PossibleMetricValue.value.asc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
     return [PossibleMetricValueResponse.model_validate(value) for value in values]
 
-def listMetricValues(metric_id: int, skip: int, limit: int, db: Session) -> list[MetricsValueResponse]:
-    """Lista todos los valores registrados para una métrica específica"""
-    metric_values = db.query(MetricsValue).filter(MetricsValue.metric_id == metric_id).order_by(MetricsValue.timestamp.desc()).offset(skip).limit(limit).all()
-    return [MetricsValueResponse.model_validate(metric_value) for metric_value in metric_values]
 
-#region Get
+def listMetricValues(
+    metric_id: int, skip: int, limit: int, db: Session
+) -> list[MetricsValueResponse]:
+    """Lista todos los valores registrados para una métrica específica"""
+    metric_values = (
+        db.query(MetricsValue)
+        .filter(MetricsValue.metric_id == metric_id)
+        .order_by(MetricsValue.timestamp.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+    return [
+        MetricsValueResponse.model_validate(metric_value)
+        for metric_value in metric_values
+    ]
+
+
+# region Get
+
 
 def getMetric(metric_id: int, db: Session) -> MetricsCompleteResponse | None:
     """Obtiene una métrica específica por su ID"""
@@ -201,16 +268,26 @@ def getMetric(metric_id: int, db: Session) -> MetricsCompleteResponse | None:
         return None
     return MetricsCompleteResponse.model_validate(metric)
 
-def getPossibleMetricValue(possible_value_id: int, db: Session) -> PossibleMetricValueResponse | None:
+
+def getPossibleMetricValue(
+    possible_value_id: int, db: Session
+) -> PossibleMetricValueResponse | None:
     """Obtiene un valor posible específico por su ID"""
-    value = db.query(PossibleMetricValue).filter(PossibleMetricValue.id == possible_value_id).first()
+    value = (
+        db.query(PossibleMetricValue)
+        .filter(PossibleMetricValue.id == possible_value_id)
+        .first()
+    )
     if not value:
         return None
     return PossibleMetricValueResponse.model_validate(value)
 
+
 def getMetricValue(metric_value_id: int, db: Session) -> MetricsValueResponse | None:
     """Obtiene un valor de métrica específico por su ID"""
-    metric_value = db.query(MetricsValue).filter(MetricsValue.id == metric_value_id).first()
+    metric_value = (
+        db.query(MetricsValue).filter(MetricsValue.id == metric_value_id).first()
+    )
     if not metric_value:
         return None
     return MetricsValueResponse.model_validate(metric_value)
