@@ -1,9 +1,12 @@
 # app/schemas/event.py - Esquemas de Pydantic para los eventos
 from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict
-from app.schemas.event_status import EventStatusResponse
+
 from app.schemas.event_repetition import EventRepetitionResponse
+from app.schemas.event_status import EventStatusResponse
 from app.schemas.event_types import EventTypeResponse
+
 
 class EventCreate(BaseModel):
     title: str
@@ -20,6 +23,7 @@ class EventCreate(BaseModel):
     repetition_id: int | None = None
     task_list_id: int | None = None
 
+
 class EventUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
@@ -35,11 +39,12 @@ class EventUpdate(BaseModel):
     repetition_id: int | None = None
     task_list_id: int | None = None
 
+
 class EventResponse(BaseModel):
     id: int
     title: str
     description: str | None
-    start_time: datetime  | None
+    start_time: datetime | None
     end_time: datetime | None
     type: EventTypeResponse | None
     public: bool
@@ -49,7 +54,6 @@ class EventResponse(BaseModel):
     status: EventStatusResponse | None
     notification: bool
     repetition: EventRepetitionResponse | None
-    task_list_id : int | None
-    
-    model_config = ConfigDict(
-        from_attributes=True)
+    task_list_id: int | None
+
+    model_config = ConfigDict(from_attributes=True)

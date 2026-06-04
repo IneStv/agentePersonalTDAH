@@ -1,5 +1,5 @@
 # test/test_metrics.py
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
@@ -20,13 +20,23 @@ from app.services.metricsService import (
     createMetric,
     createMetricValue,
     createPossibleMetricValue,
+    deleteMetric,
+    deleteMetricValue,
+    deletePossibleMetricValue,
     getMetric,
+    getMetricValue,
+    getPossibleMetricValue,
+    listMetrics,
+    listMetricValues,
+    listPossibleMetricValues,
     updateMetric,
     updateMetricValue,
     updatePossibleMetricValue,
 )
 
 print("=== Tests Metrics ===")
+
+date = datetime.fromisoformat("2024-06-01T12:00:00Z")
 
 
 def create_metric(db: Session, name: str = "Test Metric") -> Metrics:
@@ -52,6 +62,19 @@ def create_possible_metric_value(
     db.commit()
     db.refresh(possible_value)
     return possible_value
+
+
+def create_metric_value(
+    db: Session, metric_id: int, value_id: int, timestamp: datetime
+) -> MetricsValue:
+    """Crea un valor de métrica de prueba en la base de datos"""
+    metric_value = MetricsValue(
+        metric_id=metric_id, value_id=value_id, timestamp=timestamp
+    )
+    db.add(metric_value)
+    db.commit()
+    db.refresh(metric_value)
+    return metric_value
 
 
 def test_create_metric(db_session: Session):
@@ -97,7 +120,7 @@ def test_create_metric_value(db_session: Session):
     metric_value_data = MetricsValueCreate(
         metric_id=metric.id,
         value_id=possible.id,
-        timestamp=datetime.fromisoformat("2024-06-01T12:00:00Z"),
+        timestamp=date,
     )
     response = createMetricValue(metric_value_data, db_session)
 
@@ -145,9 +168,9 @@ def test_get_metric(db_session: Session):
         db_session, metric.id, value=2, name="Value 2"
     )
 
-    date1 = datetime.fromisoformat("2024-06-01T12:00:00Z")
-    date2 = datetime.fromisoformat("2024-06-02T12:00:01Z")
-    date3 = datetime.fromisoformat("2024-06-03T12:00:02Z")
+    date1 = date
+    date2 = date + timedelta(days=1, seconds=1)
+    date3 = date + timedelta(days=2, seconds=2)
     metric_value_data1 = MetricsValueCreate(
         metric_id=metric.id,
         value_id=possible_value1.id,
@@ -199,12 +222,20 @@ def test_get_metric(db_session: Session):
     assert to_utc_ts(list_values[2].timestamp) == to_utc_ts(date1)
 
 
+def test_get_metric_not_found(db_session: Session):
+    """Prueba la obtención de una métrica que no existe"""
+    response = getMetric(9999, db_session)  # ID que no existe
+    assert response is None  # Debe retornar None si no se encuentra la métrica
+
+
 def test_update_possible_metric_value(db_session: Session):
     """Prueba la actualización de un valor posible de métrica"""
     metric = create_metric(db_session)
     possible_value = create_possible_metric_value(db_session, metric.id)
 
-    update_data = PossibleMetricValueUpdate(value=10, name="Updated Possible Value")
+    update_data = PossibleMetricValueUpdate(
+        value=10, name="Updated Possible Value", emoji="🥵", color="#ff0f00"
+    )
     responseData = updatePossibleMetricValue(possible_value.id, update_data, db_session)
     assert responseData is not None  # Lo encuentra
 
@@ -218,6 +249,8 @@ def test_update_possible_metric_value(db_session: Session):
     )  # Debe mantenerlo si no se cambia
     assert updated_possible_value.value == update_data.value
     assert updated_possible_value.name == update_data.name
+    assert updated_possible_value.emoji == update_data.emoji
+    assert updated_possible_value.color == update_data.color
 
 
 def test_update_metric_value(db_session: Session):
@@ -225,9 +258,7 @@ def test_update_metric_value(db_session: Session):
     metric = create_metric(db_session)
     possible_value = create_possible_metric_value(db_session, metric.id)
     metric_value_data = MetricsValueCreate(
-        metric_id=metric.id,
-        value_id=possible_value.id,
-        timestamp=datetime.fromisoformat("2024-06-01T12:00:00Z"),
+        metric_id=metric.id, value_id=possible_value.id, timestamp=date
     )
     metric_value = createMetricValue(metric_value_data, db_session)
 
@@ -236,7 +267,7 @@ def test_update_metric_value(db_session: Session):
     )
     update_data = MetricsValueUpdate(
         value_id=new_possible_value.id,
-        timestamp=datetime.fromisoformat("2024-06-02T12:00:00Z"),
+        timestamp=date + timedelta(days=1, seconds=1),
     )
     responseData = updateMetricValue(metric_value.id, update_data, db_session)
     assert responseData is not None  # Lo encuentra
@@ -250,12 +281,289 @@ def test_update_metric_value(db_session: Session):
     assert to_utc_ts(updated_metric_value.timestamp) == to_utc_ts(update_data.timestamp)
 
 
-# Tests pendientes:
-# deleteMetric
-# deletePossibleMetricValue
-# deleteMetricValue
-# listMetrics
-# listPossibleMetricValues
-# listMetricValues
-# getPossibleMetricValue
-# getMetricValue
+def test_delete_metric(db_session: Session):
+    """Prueba la eliminación de una métrica"""
+    createdMetric = create_metric(db_session)  # Creamos una métrica para eliminarla
+    metric = db_session.query(Metrics).filter_by(id=createdMetric.id).first()
+    assert metric is not None  # Verificamos que se creó correctamente
+    # Eliminamos la metrica
+    deleteMetric(metric.id, db_session)
+    deleted_metric = db_session.query(Metrics).filter_by(id=metric.id).first()
+    assert deleted_metric is None  # Verificamos que se eliminó correctamente
+
+
+def test_delete_possible_metric_value(db_session: Session):
+    """Prueba la eliminación de un valor posible de métrica"""
+    # Creamos una métrica y un valor posible para eliminarlo
+    createdMetric = create_metric(db_session)
+    metric = (
+        db_session.query(Metrics).filter_by(id=createdMetric.id).first()
+    )  # Obtenemos la métrica creada
+    assert metric is not None  # Verificamos que se creó
+    createdPossibleValue = create_possible_metric_value(db_session, metric.id)
+    possible_value = (
+        db_session.query(PossibleMetricValue)
+        .filter_by(id=createdPossibleValue.id)
+        .first()
+    )  # Obtenemos el valor posible creado
+    assert possible_value is not None  # Verificamos que se creó correctamente
+    # Eliminamos el valor posible
+    deletePossibleMetricValue(possible_value.id, db_session)
+    deleted_possible_value = (
+        db_session.query(PossibleMetricValue).filter_by(id=possible_value.id).first()
+    )
+    assert deleted_possible_value is None  # Verificamos que se eliminó correctamente
+
+
+def test_delete_metric_value(db_session: Session):
+    """Prueba la eliminación de un valor de métrica"""
+    # Creamos una métrica, un valor posible y un valor de métrica para eliminarlo
+    createdMetric = create_metric(db_session)
+    metric = (
+        db_session.query(Metrics).filter_by(id=createdMetric.id).first()
+    )  # Obtenemos la métrica creada
+    assert metric is not None  # Verificamos que se creó
+    createdPossibleValue = create_possible_metric_value(db_session, metric.id)
+    possible_value = (
+        db_session.query(PossibleMetricValue)
+        .filter_by(id=createdPossibleValue.id)
+        .first()
+    )  # Obtenemos el valor posible creado
+    assert possible_value is not None  # Verificamos que se creó correctamente
+
+    createdMetricValue = create_metric_value(
+        db_session,
+        metric.id,
+        possible_value.id,
+        date,
+    )
+    metric_value = (
+        db_session.query(MetricsValue).filter_by(id=createdMetricValue.id).first()
+    )  # Obtenemos el valor de métrica creado
+    assert metric_value is not None  # Verificamos que se creó correctamente
+    # Eliminamos el valor de métrica
+    deleteMetricValue(metric_value.id, db_session)
+    deleted_metric_value = (
+        db_session.query(MetricsValue).filter_by(id=metric_value.id).first()
+    )
+    assert deleted_metric_value is None  # Verificamos que se eliminó correctamente
+
+
+def test_list_metrics(db_session: Session):
+    """Prueba la obtención de todas las métricas"""
+    # Creamos varias métricas para luego obtenerlas
+    metric1 = create_metric(db_session, name="Metric 1")
+    metric2 = create_metric(db_session, name="Metric 2")
+    metric3 = create_metric(db_session, name="Metric 3")
+
+    list_metrics_response = listMetrics(
+        skip=0, limit=10, db=db_session
+    )  # Obtenemos las métricas creadas
+    assert list_metrics_response is not None
+    assert len(list_metrics_response) == 3  # Deben haber solo las 3 metricas creadas
+
+    # Verificamos que las métricas creadas estén en la lista de respuesta
+    metric_ids = [metric.id for metric in list_metrics_response]
+    assert metric1.id in metric_ids
+    assert metric2.id in metric_ids
+    assert metric3.id in metric_ids
+
+
+def test_list_metrics_pagination(db_session: Session):
+    """Prueba la paginación al obtener las métricas"""
+    # Creamos varias métricas para luego obtenerlas con paginación
+    metric1 = create_metric(db_session, name="Metric 1")
+    metric2 = create_metric(db_session, name="Metric 2")
+    metric3 = create_metric(db_session, name="Metric 3")
+    metric4 = create_metric(db_session, name="Metric 4")
+
+    # Obtenemos solo las primeras 2 métricas
+    list_metrics_response = listMetrics(skip=1, limit=2, db=db_session)
+    assert list_metrics_response is not None
+    assert (
+        len(list_metrics_response) == 2
+    )  # Deben haber solo 2 métricas en la respuesta
+
+    # Verificamos que las métricas 2 y 3  estén en la lista de respuesta
+    metric_ids = [metric.id for metric in list_metrics_response]
+    assert metric1.id not in metric_ids
+    assert metric4.id not in metric_ids
+    assert metric2.id in metric_ids
+    assert metric3.id in metric_ids
+
+
+def test_list_possible_metric_values(db_session: Session):
+    """Prueba la obtención de todos los valores posibles de métrica para una métrica específica"""
+    # Creamos una métrica y varios valores posibles para luego obtenerlos
+    metric = create_metric(db_session, name="Metric 1")
+    possible_value1 = create_possible_metric_value(
+        db_session, metric.id, value=1, name="Possible Value 1"
+    )
+    possible_value2 = create_possible_metric_value(
+        db_session, metric.id, value=2, name="Possible Value 2"
+    )
+    list_possible_values_response = listPossibleMetricValues(
+        metric_id=metric.id, skip=0, limit=10, db=db_session
+    )
+    assert list_possible_values_response is not None
+    assert (
+        len(list_possible_values_response) == 2
+    )  # Deben haber solo los 2 valores posibles creados
+    possible_value_ids = [
+        possible_value.id for possible_value in list_possible_values_response
+    ]
+    assert possible_value1.id in possible_value_ids
+    assert possible_value2.id in possible_value_ids
+
+
+def test_list_possible_metric_values_pagination(db_session: Session):
+    """Prueba la paginación al obtener los valores posibles de métrica para una métrica específica"""
+    # Creamos una métrica y varios valores posibles para luego obtenerlos con paginación
+    metric = create_metric(db_session, name="Metric 1")
+    possible_value1 = create_possible_metric_value(
+        db_session, metric.id, value=1, name="Possible Value 1"
+    )
+    possible_value2 = create_possible_metric_value(
+        db_session, metric.id, value=2, name="Possible Value 2"
+    )
+    possible_value3 = create_possible_metric_value(
+        db_session, metric.id, value=3, name="Possible Value 3"
+    )
+
+    # Obtenemos solo los primeros 2 valores posibles
+    list_possible_values_response = listPossibleMetricValues(
+        metric_id=metric.id, skip=1, limit=2, db=db_session
+    )
+    assert list_possible_values_response is not None
+    assert (
+        len(list_possible_values_response) == 2
+    )  # Deben haber solo 2 valores posibles en la respuesta
+
+    # Verificamos que los valores posibles 2 y 3 estén en la lista de respuesta
+    possible_value_ids = [
+        possible_value.id for possible_value in list_possible_values_response
+    ]
+    assert possible_value1.id not in possible_value_ids
+    assert possible_value2.id in possible_value_ids
+    assert possible_value3.id in possible_value_ids
+
+
+def test_list_metrics_values(db_session: Session):
+    """Prueba la obtención de todos los valores de métrica"""
+    # Creamos una métrica y varios valores de métrica para luego obtenerlos
+    metric = create_metric(db_session, name="Metric 1")
+    metric_value1 = create_metric_value(
+        db_session,
+        metric.id,
+        create_possible_metric_value(db_session, metric.id).id,
+        date,
+    )
+    metric_value2 = create_metric_value(
+        db_session,
+        metric.id,
+        create_possible_metric_value(db_session, metric.id).id,
+        date,
+    )
+
+    list_metrics_values_response = listMetricValues(
+        metric_id=metric.id, skip=0, limit=10, db=db_session
+    )  # Obtenemos los valores de métrica creados
+    assert list_metrics_values_response is not None
+    assert (
+        len(list_metrics_values_response) == 2
+    )  # Deben haber solo los 2 valores de métrica creados
+    metric_value_ids = [
+        metric_value.id for metric_value in list_metrics_values_response
+    ]
+    assert metric_value1.id in metric_value_ids
+    assert metric_value2.id in metric_value_ids
+
+
+def test_list_metrics_values_pagination(db_session: Session):
+    """Prueba la paginación al obtener los valores de métrica"""
+    # Creamos una métrica y varios valores de métrica para luego obtenerlos con paginación
+    metric = create_metric(db_session, name="Metric 1")
+    possible_metric_value = create_possible_metric_value(
+        db_session, metric.id, value=1, name="Possible Value 1"
+    )
+    metric_value1 = create_metric_value(
+        db_session,
+        metric.id,
+        possible_metric_value.id,
+        date,
+    )
+    metric_value2 = create_metric_value(
+        db_session,
+        metric.id,
+        possible_metric_value.id,
+        date,
+    )
+    metric_value3 = create_metric_value(
+        db_session,
+        metric.id,
+        possible_metric_value.id,
+        date,
+    )
+
+    # Obtenemos solo los primeros 2 valores de métrica
+    list_metrics_values_response = listMetricValues(
+        metric_id=metric.id, skip=1, limit=2, db=db_session
+    )
+    assert list_metrics_values_response is not None
+    assert (
+        len(list_metrics_values_response) == 2
+    )  # Deben haber solo 2 valores de métrica en la respuesta
+
+    # Verificamos que los valores de métrica 2 y 3 estén en la lista de respuesta
+    metric_value_ids = [
+        metric_value.id for metric_value in list_metrics_values_response
+    ]
+    assert metric_value1.id not in metric_value_ids
+    assert metric_value2.id in metric_value_ids
+    assert metric_value3.id in metric_value_ids
+
+
+def test_get_possible_metric_value(db_session: Session):
+    """Prueba la obtención de un valor posible de métrica específico"""
+    metric = create_metric(db_session)
+    possible_value = create_possible_metric_value(db_session, metric.id)
+
+    response = getPossibleMetricValue(possible_value.id, db_session)
+    assert response is not None
+    assert response.id == possible_value.id
+    assert response.metric_id == possible_value.metric_id
+    assert response.value == possible_value.value
+    assert response.name == possible_value.name
+
+
+def test_get_metric_value_not_found(db_session: Session):
+    """Prueba la obtención de un valor de métrica que no existe"""
+    response = getMetricValue(9999, db_session)  # ID que no existe
+    assert response is None  # Debe retornar None si no se encuentra el valor de métrica
+
+
+def test_get_metric_value(db_session: Session):
+    """Prueba la obtención de un valor de métrica específico"""
+    metric = create_metric(db_session)
+    possible_value = create_possible_metric_value(db_session, metric.id)
+    metric_value = create_metric_value(
+        db_session,
+        metric.id,
+        possible_value.id,
+        date,
+    )
+
+    response = getMetricValue(metric_value.id, db_session)
+    assert response is not None
+    assert response.id == metric_value.id
+    assert response.metric_id == metric_value.metric_id
+    assert response.value_id == metric_value.value_id
+    assert to_utc_ts(response.timestamp) == to_utc_ts(metric_value.timestamp)
+
+
+def test_get_possible_metric_value_not_found(db_session: Session):
+    """Prueba la obtención de un valor posible de métrica que no existe"""
+    response = getPossibleMetricValue(9999, db_session)  # ID que no existe
+    assert (
+        response is None
+    )  # Debe retornar None si no se encuentra el valor posible de métrica

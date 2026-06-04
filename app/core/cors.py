@@ -7,23 +7,24 @@ descomenta y configura CORS en tu app principal.
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from app.core.config import settings
 
 
 def setup_cors(app: FastAPI) -> None:
     """
     Configurar CORS para la aplicación FastAPI
-    
+
     Uso en app/api/app.py:
         from app.core.cors import setup_cors
-        
+
         app = FastAPI(title=settings.APP_NAME)
         setup_cors(app)
     """
-    
+
     # Obtener los orígenes permitidos desde la configuración
     origins = settings.CORS_ORIGINS_LIST
-    
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,  # Lista de orígenes permitidos
@@ -31,7 +32,7 @@ def setup_cors(app: FastAPI) -> None:
         allow_methods=["*"],  # Permitir todos los métodos (GET, POST, etc.)
         allow_headers=["*"],  # Permitir todos los headers
     )
-    
+
     print(f"🌐 CORS configurado para: {', '.join(origins)}")
 
 
@@ -41,7 +42,7 @@ def setup_cors_strict(app: FastAPI) -> None:
     Configuración CORS más restrictiva para producción
     """
     origins = settings.CORS_ORIGINS_LIST
-    
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,

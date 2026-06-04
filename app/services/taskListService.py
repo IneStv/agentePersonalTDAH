@@ -173,19 +173,19 @@ def calculateSpecialTaskList(
                 )  # Esto no debería pasar, pero por si acaso
 
         # Segundo se eliminan las tareas de las listas especiales para recalcular, deben tener fecha de fin ya que se basa en eso
-        none_tasks = (
+        (
             db.query(Event)
             .filter(TASK_BASE_QUERY)
-            .filter(Event.end_time != None)
+            .filter(Event.end_time.is_not(None))
             .filter(Event.task_list_id.is_(None))
             .update(
                 {Event.task_list_id: sin_especificar_list.id}, synchronize_session=False
             )
         )
-        reasigned_tasks = (
+        (
             db.query(Event)
             .filter(TASK_BASE_QUERY)
-            .filter(Event.end_time != None)
+            .filter(Event.end_time.is_not(None))
             .filter(
                 or_(
                     Event.task_list_id == hoy_list.id,
@@ -228,15 +228,15 @@ def calculateSpecialTaskList(
             .filter(TASK_BASE_QUERY)
             .filter(Event.task_list_id == sin_especificar_list.id)
         )
-        base_cout = base_query.count()
+        # base_cout = base_query.count()
         # print(f"Calculando listas especiales para {base_cout} tareas sin especificar, se han reasignado {reasigned_tasks + none_tasks} tareas a 'Sin especificar' para recalcular.")
-        daily_list_count = base_query.filter(
+        base_query.filter(
             Event.end_time >= today_start, Event.end_time <= today_end
         ).update({Event.task_list_id: hoy_list.id})
-        weekly_list_count = base_query.filter(
+        base_query.filter(
             Event.end_time >= week_start, Event.end_time <= week_end
         ).update({Event.task_list_id: semana_list.id})
-        monthly_list_count = base_query.filter(
+        base_query.filter(
             Event.end_time >= month_start, Event.end_time <= month_end
         ).update({Event.task_list_id: mes_list.id})
         # print(f"Reasignadas {daily_list_count} tareas a 'Hoy', {weekly_list_count} tareas a 'Esta semana' y {monthly_list_count} tareas a 'Este mes'.")
@@ -268,7 +268,7 @@ def getTaskListById(task_list_id: int, db: Session) -> TaskListCompleteResponse 
         task_list.events = (
             db.query(Event)
             .filter(TASK_BASE_QUERY)
-            .filter(Event.task_list_id == task_list.id or Event.task_list_id == None)
+            .filter(Event.task_list_id == task_list.id or Event.task_list_id.is_(None))
             .all()
         )
     else:
@@ -295,7 +295,7 @@ def getTaskListBySpecial(
         task_list.events = (
             db.query(Event)
             .filter(TASK_BASE_QUERY)
-            .filter(Event.task_list_id == task_list.id or Event.task_list_id == None)
+            .filter(Event.task_list_id == task_list.id or Event.task_list_id.is_(None))
             .all()
         )
     else:

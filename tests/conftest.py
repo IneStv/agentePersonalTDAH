@@ -1,12 +1,13 @@
 import os
 import sys
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 # Ensure project root is on sys.path so `app` package is importable in tests
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app.api.app import app as fastapi_app
 from app.core.database import Base
@@ -32,5 +33,7 @@ def db_session():
         yield session
         session.rollback()
     finally:
+        session.rollback
         session.close()
         Base.metadata.drop_all(bind=engine)
+        engine.dispose()  # Cierre total

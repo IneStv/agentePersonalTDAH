@@ -3,6 +3,7 @@ from app.services.eventStatusService import (
     EventStatusCreate,
     EventStatusUpdate,
     createEventStatus,
+    deleteEventStatus,
     getAllEventStatuses,
     getEventStatusById,
     updateEventStatus,
@@ -51,5 +52,12 @@ def test_list_event_statuses(db_session):
     assert len(statuses) >= 2
 
 
-# Tests faltantes:
-# deleteEventStatus
+def test_delete_event_status(db_session):
+    es_out = create_test_event_status(db_session)
+    # Eliminar
+    response = deleteEventStatus(es_out.id, db_session)
+    assert response is True
+    assert (
+        db_session.query(EventStatus).filter(EventStatus.id == es_out.id).first()
+        is None
+    )
