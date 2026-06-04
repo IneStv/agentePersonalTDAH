@@ -1,5 +1,5 @@
 # app/services/taskListService.py - Servicios para la gestión de listas de tareas
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
@@ -144,7 +144,7 @@ def deleteTaskList(task_list_id: int, db: Session) -> bool:
 
 
 def calculateSpecialTaskList(
-    db: Session, newToday: datetime = datetime.now()
+    db: Session, newToday: datetime = datetime.now(timezone.utc)
 ) -> bool | TaskListException:
     """Calcula las listas de tareas especiales (Hoy, Esta semana, Este mes)"""
     try:

@@ -2,7 +2,7 @@
 CRUD listas de tareas.
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -101,7 +101,7 @@ def get_special_task_lists(
         )
     try:
         db_task_lists = taskListService.getTaskListBySpecial(
-            special, date=datetime.now(), db=db
+            special, date=datetime.now(timezone.utc), db=db
         )
         if db_task_lists is None:
             raise HTTPException(

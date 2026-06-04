@@ -1,5 +1,5 @@
 # app/services/metricsService.py - Servicios para la gestión de métricas
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
@@ -76,7 +76,7 @@ def createMetricValue(
 ) -> MetricsValueResponse:
     """Crea un nuevo valor para una métrica específica"""
     if metric_value.timestamp is None:
-        metric_value.timestamp = datetime.now()
+        metric_value.timestamp = datetime.now(timezone.utc)
     new_metric_value = MetricsValue(
         metric_id=metric_value.metric_id,
         value_id=metric_value.value_id,
@@ -291,3 +291,60 @@ def getMetricValue(metric_value_id: int, db: Session) -> MetricsValueResponse | 
     if not metric_value:
         return None
     return MetricsValueResponse.model_validate(metric_value)
+
+
+def getLatestMetricValue(metric_id: int, db: Session) -> MetricsValueResponse | None:
+    """Obtiene el valor más reciente registrado para una métrica específica"""
+    metric_value = (
+        db.query(MetricsValue)
+        .filter(MetricsValue.metric_id == metric_id)
+        .order_by(MetricsValue.timestamp.desc())
+        .first()
+    )
+    if not metric_value:
+        return None
+    return MetricsValueResponse.model_validate(metric_value)
+
+
+def checkIfMetricValueWasSet(
+    db: Session,
+    metric: Metrics | None = None,
+    metric_id: int | None = None,
+    datetime_to_check: datetime = datetime.now(timezone.utc),
+) -> bool:
+    if not metric and not metric_id:
+        return False
+    if metric is None:
+        metric = db.query(Metrics).filter(Metrics.id == metric_id).first()
+    if metric is None:
+        return False
+    latest_value = getLatestMetricValue(metric.id, db)
+    if latest_value is None:
+        return False
+    ts = latest_value.timestamp
+    if metric.frequency == FrequencyEnum.daily:
+        return ts.date() == datetime_to_check.date()
+    elif metric.frequency == FrequencyEnum.weekly:
+        return (
+            ts.isocalendar().year == datetime_to_check.isocalendar().year
+            and ts.isocalendar().week == datetime_to_check.isocalendar().week
+        )
+    elif metric.frequency == FrequencyEnum.monthly:
+        return ts.year == datetime_to_check.year and ts.month == datetime_to_check.month
+    elif metric.frequency == FrequencyEnum.yearly:
+        return ts.year == datetime_to_check.year
+    return False
+
+
+def checkIfAllMetricValuesWereSet(
+    db: Session, datetime_to_check: datetime = datetime.now(timezone.utc)
+) -> list[tuple[int, bool]]:
+    """Verifica todas las métricas que tienen ask=True y devuelve una lista de tuplas con el ID de la métrica y un booleano indicando si se ha alcanzado su valor dentro del plazo de tiempo definido por su frecuencia"""
+    metrics = db.query(Metrics).filter(Metrics.ask).all()
+    results = []
+    for metric in metrics:
+        result = checkIfMetricValueWasSet(
+            db, metric=metric, metric_id=None, datetime_to_check=datetime_to_check
+        )
+        results.append((metric.id, result))
+    return results

@@ -46,6 +46,15 @@ class ListMetricsValuesResponse(BaseModel):
     limit: int
 
 
+class ListMetricsValuesNotMetResponse(BaseModel):
+    values: list[int]
+
+
+class MetricBooleanResponse(BaseModel):
+    metric_id: int
+    met: bool
+
+
 # region Metrics
 
 
@@ -267,3 +276,33 @@ def list_metric_values(
     """Obtiene todos los valores de una métrica"""
     values = metricsService.listMetricValues(metric_id, skip, limit, db)
     return ListMetricsValuesResponse(values=values, skip=skip, limit=limit)
+
+
+@router.get("/set", response_model=ListMetricsValuesNotMetResponse)
+def check_all_metric_values(
+    db: Session = Depends(get_db),
+) -> ListMetricsValuesNotMetResponse:
+    """
+    Comprueba si se ha guardado un valor para cada métrica en su ultimo periodo.
+    Devuelve una lista de IDs de las métricas que no han cumplido esta condición.
+    """
+    list = metricsService.checkIfAllMetricValuesWereSet(db=db)
+    # Devolvemos solo los IDs de las métricas que no se cumplieron
+    return ListMetricsValuesNotMetResponse(
+        values=[metric_id for metric_id, met in list if not met]
+    )
+
+
+@router.get("/set/{metric_id}", response_model=MetricBooleanResponse)
+def check_metric_value_set(
+    metric_id: int, db: Session = Depends(get_db)
+) -> MetricBooleanResponse:
+    """
+    Comprueba si se ha guardado un valor para una métrica en su ultimo periodo.
+    Devuelve true si se ha guardado un valor, false en caso contrario o si no existe la metrica.
+    """
+    returned = MetricBooleanResponse(
+        metric_id=metric_id,
+        met=metricsService.checkIfMetricValueWasSet(metric_id=metric_id, db=db),
+    )
+    return returned

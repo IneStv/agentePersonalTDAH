@@ -1,3 +1,5 @@
+from datetime import timezone
+
 from fastmcp import FastMCP
 
 
@@ -35,7 +37,7 @@ def registerExtras(mcp: FastMCP) -> FastMCP:
     def getTodayDate():
         from datetime import datetime
 
-        return datetime.now().strftime("%Y-%m-%d")
+        return datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     @mcp.tool(
         name="getWeekday",

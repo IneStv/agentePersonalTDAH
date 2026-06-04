@@ -1,6 +1,7 @@
 # test/test_metrics.py
 from datetime import datetime, timedelta, timezone
 
+from pydantic_core.core_schema import date_schema
 from sqlalchemy.orm import Session
 
 from app.models.event import (
@@ -17,12 +18,15 @@ from app.schemas.metrics import (
     PossibleMetricValueUpdate,
 )
 from app.services.metricsService import (
+    checkIfAllMetricValuesWereSet,
+    checkIfMetricValueWasSet,
     createMetric,
     createMetricValue,
     createPossibleMetricValue,
     deleteMetric,
     deleteMetricValue,
     deletePossibleMetricValue,
+    getLatestMetricValue,
     getMetric,
     getMetricValue,
     getPossibleMetricValue,
@@ -36,16 +40,16 @@ from app.services.metricsService import (
 
 print("=== Tests Metrics ===")
 
-date = datetime.fromisoformat("2024-06-01T12:00:00Z")
+date = datetime.fromisoformat("2024-06-01T12:00:00+00:00")
 
 
-def create_metric(db: Session, name: str = "Test Metric") -> Metrics:
+def create_metric(db: Session, name: str = "Test Metric", ask: bool = True) -> Metrics:
     """Crea una métrica de prueba en la base de datos"""
     metric = Metrics(
         name=name,
         frequency=FrequencyEnum.daily.value,
         presentation=PresentationEnum.abajo.value,
-        ask=True,
+        ask=ask,
     )
     db.add(metric)
     db.commit()
@@ -567,3 +571,112 @@ def test_get_possible_metric_value_not_found(db_session: Session):
     assert (
         response is None
     )  # Debe retornar None si no se encuentra el valor posible de métrica
+
+
+def test_get_latest_metric_value(db_session: Session):
+    """Prueba la obtención del valor más reciente de una métrica específica"""
+    metric = create_metric(db_session)
+    possible_value1 = create_possible_metric_value(
+        db_session, metric.id, value=1, name="Possible Value 1"
+    )
+    possible_value2 = create_possible_metric_value(
+        db_session, metric.id, value=2, name="Possible Value 2"
+    )
+
+    date1 = date
+    date2 = date + timedelta(days=1, seconds=1)
+    metric_value_data1 = MetricsValueCreate(
+        metric_id=metric.id,
+        value_id=possible_value1.id,
+        timestamp=date1,
+    )
+    metric_value_data2 = MetricsValueCreate(
+        metric_id=metric.id,
+        value_id=possible_value2.id,
+        timestamp=date2,
+    )
+
+    createMetricValue(metric_value_data1, db_session)
+    createMetricValue(metric_value_data2, db_session)
+
+    response = getLatestMetricValue(metric.id, db_session)
+    assert response is not None
+    assert response.metric_id == metric.id
+    assert response.value_id == possible_value2.id
+    assert to_utc_ts(response.timestamp) == to_utc_ts(date2)
+
+
+def test_check_if_metric_value_was_met(db_session: Session):
+    """Prueba la función checkIfMetricValueWasMet para verificar si se cumplió un valor específico de métrica"""
+    metric = create_metric(db_session)
+    possible_value = create_possible_metric_value(
+        db_session, metric.id, value=1, name="Possible Value 1"
+    )
+    metric_value_data = MetricsValueCreate(
+        metric_id=metric.id,
+        value_id=possible_value.id,
+        timestamp=date,
+    )
+    metric_value = createMetricValue(metric_value_data, db_session)
+    assert (
+        metric_value is not None
+    )  # Verificamos que se creó el valor de métrica correctamente
+    # Verificamos que se alcazo el dia de hoy el valor de métrica creado
+    assert checkIfMetricValueWasSet(
+        metric_id=metric.id,
+        db=db_session,
+        datetime_to_check=date,
+    )
+    assert checkIfMetricValueWasSet(
+        metric=metric, db=db_session, datetime_to_check=date
+    )
+    # Verificamos que al dia siguiente no se alcazo el valor de métrica creado
+    assert not checkIfMetricValueWasSet(
+        metric_id=metric.id, db=db_session, datetime_to_check=(date + timedelta(days=1))
+    )
+    assert not checkIfMetricValueWasSet(
+        metric=metric, db=db_session, datetime_to_check=(date + timedelta(days=1))
+    )
+
+
+def test_check_if_all_metric_values_were_set(db_session: Session):
+    """Prueba la función checkIfAllMetricValuesWereSet para verificar si se aplico el ultimo en todos"""
+    metric1 = create_metric(db_session)
+    metric2 = create_metric(db_session)
+    metric3 = create_metric(db_session, ask=False)
+    possible_value1 = create_possible_metric_value(
+        db_session, metric1.id, value=1, name="Possible Value 1"
+    )
+    possible_value2 = create_possible_metric_value(
+        db_session, metric2.id, value=2, name="Possible Value 2"
+    )
+    possible_value3 = create_possible_metric_value(
+        db_session, metric3.id, value=3, name="Possible Value 3"
+    )
+    create_metric_value(
+        db=db_session,
+        metric_id=metric1.id,
+        value_id=possible_value1.id,
+        timestamp=date,
+    )
+    create_metric_value(
+        db=db_session,
+        metric_id=metric2.id,
+        value_id=possible_value2.id,
+        timestamp=date + timedelta(days=1),
+    )
+    create_metric_value(
+        db=db_session,
+        metric_id=metric3.id,
+        value_id=possible_value3.id,
+        timestamp=date + timedelta(days=1),
+    )
+    date_to_check = date + timedelta(days=1, seconds=1)
+    list: list[tuple[int, bool]] = checkIfAllMetricValuesWereSet(
+        db=db_session, datetime_to_check=date_to_check
+    )
+    assert len(list) == 2
+    assert (metric1.id, False) in list  # Se puso ayer pero no hoy
+    assert (metric2.id, True) in list  # Se puso hoy
+    assert (metric3.id, True) not in list  # Metric3 no debe estar en la lista
+    assert (metric3.id, False) not in list

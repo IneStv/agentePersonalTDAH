@@ -3,12 +3,11 @@ Modelos de eventos/tareas, incluyendo tipos de eventos, estados y repeticiones.
 """
 
 import enum
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy.util import ordered_column_set
 
 from app.core.database import Base
 
@@ -231,7 +230,7 @@ class MetricsValue(Base):
     )
     metric: Mapped["Metrics"] = relationship("Metrics", back_populates="values")
     timestamp: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=datetime.utcnow
+        DateTime(timezone=True), default=datetime.now(timezone.utc)
     )
     value_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("possible_metric_values.id"), nullable=False
@@ -328,7 +327,7 @@ class HabitRecord(Base):
     )
     habit: Mapped["Habit"] = relationship("Habit")
     date: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=datetime.now
+        DateTime(timezone=True), default=datetime.now(timezone.utc)
     )
     completed: Mapped[bool] = mapped_column(
         Boolean, default=False
