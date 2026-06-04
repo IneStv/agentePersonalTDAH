@@ -8,6 +8,7 @@ from datetime import datetime
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.util import ordered_column_set
 
 from app.core.database import Base
 
@@ -271,3 +272,67 @@ class PossibleMetricValue(Base):
 
     def __repr__(self):
         return f"<PossibleMetricValue(id={self.id}, metric_id={self.metric_id}, value={self.value}, name='{self.name}')>"
+
+
+class Habit(Base):
+    """Modelo de hábito para definir hábitos a seguir"""
+
+    __tablename__ = "habits"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    frequencyQuantity: Mapped[int | None] = mapped_column(
+        Integer, nullable=False
+    )  # Cantidad de veces que se debe cumplir el hábito en el periodo definido por la frecuencia, ej. 3 veces por semana, 2 veces al día, etc.
+    frequency: Mapped[FrequencyEnum] = mapped_column(
+        SqlEnum(FrequencyEnum), nullable=False, default=FrequencyEnum.daily
+    )
+    presentation: Mapped[PresentationEnum | None] = mapped_column(
+        SqlEnum(PresentationEnum), nullable=True, default=PresentationEnum.abajo_derecha
+    )
+    emoiji: Mapped[str | None] = mapped_column(
+        String(10), nullable=True
+    )  # Emoji o cadena asociada al hábito para su presentación visual
+
+    order: Mapped[int] = mapped_column(
+        Integer, nullable=False, unique=True
+    )  # Campo para ordenar los hábitos en la presentación
+
+    booleanMetric: Mapped[bool] = mapped_column(
+        Boolean, default=False
+    )  # Si es true se considerará que el hábito se vera como una metrica booleana, es decir, se registrará si se ha cumplido o no cada día
+
+    habit_records: Mapped[list["HabitRecord"]] = relationship(
+        "HabitRecord",
+        back_populates="habit",
+        cascade="all, delete-orphan",
+        order_by="HabitRecord.date.desc()",
+    )  # Relación con los registros de hábito
+
+    def __repr__(self):
+        return (
+            f"<Habit(id={self.id}, name='{self.name}', frequency='{self.frequency}')>"
+        )
+
+
+class HabitRecord(Base):
+    """Modelo de registro de hábito para almacenar los registros diarios de cumplimiento de hábitos"""
+
+    __tablename__ = "habit_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    habit_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("habits.id"), nullable=False
+    )
+    habit: Mapped["Habit"] = relationship("Habit")
+    date: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=datetime.now
+    )
+    completed: Mapped[bool] = mapped_column(
+        Boolean, default=False
+    )  # Si el hábito se ha cumplido o no en la fecha registrada
+
+    def __repr__(self):
+        return f"<HabitRecord(id={self.id}, habit_id={self.habit_id}, date='{self.date}', completed={self.completed})>"
