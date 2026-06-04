@@ -1,7 +1,6 @@
 # test/test_metrics.py
 from datetime import datetime, timedelta, timezone
 
-from pydantic_core.core_schema import date_schema
 from sqlalchemy.orm import Session
 
 from app.models.event import (

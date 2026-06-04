@@ -282,8 +282,8 @@ class Habit(Base):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
-    frequencyQuantity: Mapped[int | None] = mapped_column(
-        Integer, nullable=False
+    frequencyQuantity: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1
     )  # Cantidad de veces que se debe cumplir el hábito en el periodo definido por la frecuencia, ej. 3 veces por semana, 2 veces al día, etc.
     frequency: Mapped[FrequencyEnum] = mapped_column(
         SqlEnum(FrequencyEnum), nullable=False, default=FrequencyEnum.daily
@@ -291,7 +291,7 @@ class Habit(Base):
     presentation: Mapped[PresentationEnum | None] = mapped_column(
         SqlEnum(PresentationEnum), nullable=True, default=PresentationEnum.abajo_derecha
     )
-    emoiji: Mapped[str | None] = mapped_column(
+    emoji: Mapped[str | None] = mapped_column(
         String(10), nullable=True
     )  # Emoji o cadena asociada al hábito para su presentación visual
 
@@ -329,9 +329,9 @@ class HabitRecord(Base):
     date: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=datetime.now(timezone.utc)
     )
-    completed: Mapped[bool] = mapped_column(
-        Boolean, default=False
-    )  # Si el hábito se ha cumplido o no en la fecha registrada
+    completion: Mapped[int] = mapped_column(Integer, default=0)
+    # Cuanto se ha cumplido del hábito en el día
+    # Si es booleaMetric sera 0 o 1
 
     def __repr__(self):
-        return f"<HabitRecord(id={self.id}, habit_id={self.habit_id}, date='{self.date}', completed={self.completed})>"
+        return f"<HabitRecord(id={self.id}, habit_id={self.habit_id}, date='{self.date}', completion={self.completion})>"
