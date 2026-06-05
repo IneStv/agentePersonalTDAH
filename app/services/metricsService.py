@@ -1,5 +1,5 @@
 # app/services/metricsService.py - Servicios para la gestión de métricas
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 

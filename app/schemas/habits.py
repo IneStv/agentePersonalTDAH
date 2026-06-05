@@ -17,7 +17,6 @@ class HabitResponse(BaseModel):
     presentation: PresentationEnum | None
     emoji: str | None
     order: int
-    ask: bool
     booleanMetric: bool
 
     model_config = ConfigDict(from_attributes=True)
@@ -25,7 +24,7 @@ class HabitResponse(BaseModel):
 
 class HabitRecordResponse(BaseModel):
     id: int
-    habitId: int
+    habit_id: int
     date: datetime
     completion: int | bool
 
@@ -39,8 +38,10 @@ class HabitCreate(BaseModel):
     frequencyQuantity: int
     presentation: PresentationEnum | None
     emoji: str | None
-    ask: bool
     booleanMetric: bool
+    order: (
+        int | None
+    )  # Si no se proporciana se asignará automáticamente al final de la lista
 
 
 class HabitUpdate(BaseModel):
@@ -50,12 +51,11 @@ class HabitUpdate(BaseModel):
     frequencyQuantity: int | None
     presentation: PresentationEnum | None
     emoji: str | None
-    ask: bool | None
     booleanMetric: bool | None
 
 
 class HabitRecordCreate(BaseModel):
-    habitId: int
+    habit_id: int
     date: datetime
     completion: int | bool
 
