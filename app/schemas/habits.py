@@ -39,9 +39,7 @@ class HabitCreate(BaseModel):
     presentation: PresentationEnum | None
     emoji: str | None
     booleanMetric: bool
-    order: (
-        int | None
-    )  # Si no se proporciana se asignará automáticamente al final de la lista
+    order: int | None = None
 
 
 class HabitUpdate(BaseModel):
@@ -52,6 +50,7 @@ class HabitUpdate(BaseModel):
     presentation: PresentationEnum | None
     emoji: str | None
     booleanMetric: bool | None
+    order: int | None = None
 
 
 class HabitRecordCreate(BaseModel):

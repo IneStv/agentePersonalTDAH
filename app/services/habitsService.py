@@ -1,4 +1,5 @@
 # app/services/habitsService.py - Lógica de negocio para los hábitos
+from cmath import e
 from datetime import timezone
 
 from sqlalchemy.orm import Session
@@ -135,19 +136,29 @@ def updateHabitRecord(
 # region Delete
 
 
-def deleteHabit(id: int, db: Session) -> None:
+def deleteHabit(id: int, db: Session) -> bool:
     """Elimina un hábito específico de la base de datos."""
     db_habit = db.query(Habit).filter(Habit.id == id).first()
     if not db_habit:
-        raise HabitsException("Hábito no encontrado")
-    db.delete(db_habit)
-    db.commit()
+        return False
+    try:
+        db.delete(db_habit)
+        db.commit()
+    except Exception:
+        db.rollback()
+        return False
+    return True
 
 
-def deleteHabitRecord(id: int, db: Session) -> None:
+def deleteHabitRecord(id: int, db: Session) -> bool:
     """Elimina un registro de hábito específico de la base de datos."""
     db_record = db.query(HabitRecord).filter(HabitRecord.id == id).first()
     if not db_record:
-        raise HabitsException("Registro de hábito no encontrado")
-    db.delete(db_record)
-    db.commit()
+        return False
+    try:
+        db.delete(db_record)
+        db.commit()
+    except Exception:
+        db.rollback()
+        return False
+    return True
