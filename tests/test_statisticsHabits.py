@@ -77,7 +77,7 @@ def test_simple_statistics(db_session: Session):
         True,
         db_session,
     )  # De 31: 15 seran validos
-    valid3 = 33
+    valid3 = 31
     id3 = create_habit_with_records(
         "Test Habit 3",
         start_date,
@@ -94,6 +94,7 @@ def test_simple_statistics(db_session: Session):
     response = calculateSimpleHabitStatistics(request=request, db=db_session)
 
     assert response is not None
+    assert len(response.statistics) == 3
     assert response.start_date == start_date
     assert response.end_date == end_date
     assert response.statistics[id1] == valid1
