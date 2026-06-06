@@ -9,6 +9,8 @@ from app.models.event import (
     Event,
     EventStatus,
     EventType,
+    Habit,
+    HabitRecord,
     Metrics,
     MetricsValue,
     PossibleMetricValue,
@@ -25,4 +27,6 @@ __all__ = [
     "Metrics",
     "MetricsValue",
     "PossibleMetricValue",
+    "Habit",
+    "HabitRecord",
 ]

@@ -9,6 +9,14 @@ from app.schemas.event_status import (
     EventStatusUpdate,
 )
 from app.schemas.event_types import EventTypeCreate, EventTypeResponse, EventTypeUpdate
+from app.schemas.habits import (
+    HabitCreate,
+    HabitRecordCreate,
+    HabitRecordResponse,
+    HabitRecordUpdate,
+    HabitResponse,
+    HabitUpdate,
+)
 from app.schemas.metrics import (
     MetricsCompleteResponse,
     MetricsCreate,
@@ -27,3 +35,37 @@ from app.schemas.task_lists import (
     TaskListResponse,
     TaskListUpdate,
 )
+
+__all__ = [
+    "EventCreate",
+    "EventResponse",
+    "EventUpdate",
+    "EventRepetitionResponse",
+    "ListEventRepetitionsResponse",
+    "EventStatusCreate",
+    "EventStatusResponse",
+    "EventStatusUpdate",
+    "EventTypeCreate",
+    "EventTypeResponse",
+    "EventTypeUpdate",
+    "HabitCreate",
+    "HabitRecordCreate",
+    "HabitRecordResponse",
+    "HabitRecordUpdate",
+    "HabitResponse",
+    "HabitUpdate",
+    "MetricsCompleteResponse",
+    "MetricsCreate",
+    "MetricsResponse",
+    "MetricsUpdate",
+    "MetricsValueCreate",
+    "MetricsValueResponse",
+    "PossibleMetricValueCreate",
+    "PossibleMetricValueResponse",
+    "PossibleMetricValueUpdate",
+    "ListTaskListsResponse",
+    "TaskListCompleteResponse",
+    "TaskListCreate",
+    "TaskListResponse",
+    "TaskListUpdate",
+]

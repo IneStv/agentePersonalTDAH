@@ -1,11 +1,10 @@
 # app/services/habitsService.py - Lógica de negocio para los hábitos
-from cmath import e
 from datetime import timezone
 
 from sqlalchemy.orm import Session
 
-from app.models.event import Habit, HabitRecord
-from app.schemas.habits import (
+from app.models import Habit, HabitRecord
+from app.schemas import (
     HabitCreate,
     HabitRecordCreate,
     HabitRecordResponse,
