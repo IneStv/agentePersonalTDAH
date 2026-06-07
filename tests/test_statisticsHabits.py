@@ -8,6 +8,7 @@ from app.schemas.habitsStatisticsService import HabitStatisticsRequest
 from app.services.habitsStatisticsService import (
     calculateHabitStatistics,
     calculateSimpleHabitStatistics,
+    generateImageFromSimpleStatistics,
     generateImageFromStatistics,
 )
 
@@ -105,6 +106,10 @@ def test_simple_statistics(db_session: Session):
     assert response.statistics[id2] == valid2
     assert response.statistics[id3] == valid3
 
+    imageBinary = generateImageFromSimpleStatistics(response, db_session)
+    assert imageBinary is not None
+    assert isinstance(imageBinary, bytes)
+
 
 def test_calculate_habit_statistics(db_session: Session):
     # Generamos muchos datos en masa
@@ -171,7 +176,6 @@ def test_calculate_habit_statistics(db_session: Session):
     assert list3[0].count == 3
     assert list3[30].count == 3
 
-    imageBase64 = generateImageFromStatistics(response, db_session)
-    assert imageBase64 is not None
-    assert isinstance(imageBase64, str)
-    assert imageBase64.startswith("data:image/png;base64,")
+    imageBinary = generateImageFromStatistics(response, db_session)
+    assert imageBinary is not None
+    assert isinstance(imageBinary, bytes)

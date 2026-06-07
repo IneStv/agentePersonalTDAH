@@ -1,14 +1,14 @@
-import models as models
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastmcp import FastMCP
-from services.eventRepetitionService import createAllRepetitions
-from services.taskListService import createSpecialTaskLists
 
-from app.api.app import true_app as fastapi_app
+import app.models as models
+from app.api.app import app as fastapi_app
 from app.core.config import settings
 from app.core.database import Base, engine
 from app.mcp.app import registerExtras
+from app.services.eventRepetitionService import createAllRepetitions
+from app.services.taskListService import createSpecialTaskLists
 
 # Cargar variables de entorno
 load_dotenv()
@@ -22,16 +22,6 @@ registerExtras(mcp)  # Registrar herramientas adicionales en MCP
 
 # Ruta para herramientas MCP
 mcp_app = mcp.http_app(path="/mcp", transport="streamable-http")
-
-# Crear una aplicación combinada que incluye ambas rutas
-true_app = FastAPI(
-    title="Personal Agent API with MCP",
-    routes=[
-        *mcp_app.routes,  # Rutas MCP
-        *fastapi_app.routes,  # Rutas API originales
-    ],
-    lifespan=mcp_app.lifespan,
-)
 
 
 def init():
@@ -89,22 +79,33 @@ def init():
     return
 
 
-if __name__ == "__main__":
-    # - API Regular: http://localhost:8000/api/
-    # - MCP para LLMs: http://localhost:8000/mcp/
-    # - Documentación API: http://localhost:8000/api/docs
-    print(f"🚀 Iniciando {settings.APP_NAME}")
-    print(
-        f"📊 Base de datos: {settings.POSTGRES_SERVER}:{settings.POSTGRES_PORT}/{settings.POSTGRES_DB}"
-    )
-    print("Inicializando base de datos...")
-    init()
-    print("✅ Base de datos inicializada con tablas y datos por defecto")
-    # Si es settings.APP_HOST es 0.0.0.0 mostrar localhost
-    if settings.APP_HOST == "0.0.0.0":
-        display_host = "localhost"
-    else:
-        display_host = settings.APP_HOST
-    print(f"🌐 API: http://{display_host}:{settings.APP_PORT}{settings.API_PREFIX}")
-    print(f"📚 Documentación: http://{display_host}:{settings.APP_PORT}/docs")
-    print(f"🔧 MCP disponible en: http://{display_host}:{settings.APP_PORT}/mcp")
+# Main
+# - API Regular: http://localhost:8000/api/
+# - MCP para LLMs: http://localhost:8000/mcp/
+# - Documentación API: http://localhost:8000/api/docs
+print(f"🚀 Iniciando {settings.APP_NAME}")
+print(
+    f"📊 Base de datos: {settings.POSTGRES_SERVER}:{settings.POSTGRES_PORT}/{settings.POSTGRES_DB}"
+)
+print("Inicializando base de datos...")
+init()
+print("✅ Base de datos inicializada con tablas y datos por defecto")
+# Si es settings.APP_HOST es 0.0.0.0 mostrar localhost
+if settings.APP_HOST == "0.0.0.0":
+    display_host = "localhost"
+else:
+    display_host = settings.APP_HOST
+print(f"🌐 API: http://{display_host}:{settings.APP_PORT}{settings.API_PREFIX}")
+print(f"📚 Documentación: http://{display_host}:{settings.APP_PORT}/docs")
+print(f"🔧 MCP disponible en: http://{display_host}:{settings.APP_PORT}/mcp")
+
+
+# Crear una aplicación combinada que incluye ambas rutas
+true_app = FastAPI(
+    title="Personal Agent API with MCP",
+    routes=[
+        *mcp_app.routes,  # Rutas MCP
+        *fastapi_app.routes,  # Rutas API originales
+    ],
+    lifespan=mcp_app.lifespan,
+)

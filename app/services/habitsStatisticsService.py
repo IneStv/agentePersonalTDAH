@@ -1,5 +1,4 @@
 # app/services/habitsStatisticsService.py - Servicio para calcular estadísticas de hábitos
-import base64
 import io
 
 import matplotlib.pyplot as plt
@@ -15,15 +14,6 @@ from app.schemas.habitsStatisticsService import (
     HabitStatisticsResponse,
     HabitStatisticsSimpleResponse,
 )
-
-"""
-La APP debe poder realizar ciertas gráficas y calcular ciertos estadísticos
-(devolverá una imagen en caso de que se genere una gráfica)
-● Estadísticas de hábitos, que permita agrupar por días, semanas o meses
-y mostrar una gráfica de la frecuencia en ese periodo de ciertos hábitos
-seleccionados (p.e. ver cuantas veces he ido al gimnasio y a la vez
-cuantas veces he comido en un restaurante de comida rápida)
-"""
 
 
 # Otra funcion generara una imagen usando el resultado
@@ -113,7 +103,7 @@ def calculateHabitStatistics(
 
 def generateImageFromStatistics(
     Statistics: HabitStatisticsResponse, db_session: Session
-):
+) -> bytes:
     """
     Genera una imagen a partir de las estadísticas de hábitos. Usando matplotlib
     """
@@ -140,9 +130,39 @@ def generateImageFromStatistics(
     plt.savefig(buf, format="png")
     plt.close()  # Cerramos la figura para liberar memoria
     buf.seek(0)
-    # Convertir a base64 para enviar como string
-    image_base64 = (
-        f"data:image/png;base64,{base64.b64encode(buf.read()).decode('utf-8')}"
-    )
+    binary_image = buf.read()
     buf.close()
-    return image_base64
+    return binary_image
+
+
+def generateImageFromSimpleStatistics(
+    Statistics: HabitStatisticsSimpleResponse, db_session: Session
+) -> bytes:
+    """
+    Genera una imagen a partir de las estadísticas simples de hábitos. Usando matplotlib
+    """
+    plt.figure(figsize=(10, 6))
+    habit_names = []
+    habit_ids = list(Statistics.statistics.keys())
+    for habit_id in habit_ids:
+        habit = db_session.query(Habit).filter(Habit.id == habit_id).first()
+        if habit is not None:
+            habit_names.append(f"{habit.name} (ID: {habit_id})")
+        else:
+            habit_names.append(f"ID {habit_id}")
+
+    counts = list(Statistics.statistics.values())
+    plt.bar(habit_names, counts, color="skyblue")
+    plt.xlabel("Habits")
+    plt.ylabel("Completion Count")
+    plt.title("Total Habit Completions")
+    # plt.xticks(habit_ids)  # Aseguramos que los IDs sean visibles en el eje x
+    plt.grid(axis="y")
+    # Guardar la imagen en un buffer
+    buf = io.BytesIO()
+    plt.savefig(buf, format="png")
+    plt.close()  # Cerramos la figura para liberar memoria
+    buf.seek(0)
+    binary_image = buf.read()
+    buf.close()
+    return binary_image

@@ -55,7 +55,7 @@ class HabitUpdate(BaseModel):
 
 class HabitRecordCreate(BaseModel):
     habit_id: int
-    date: datetime
+    date: datetime | None
     completion: int | bool
 
 

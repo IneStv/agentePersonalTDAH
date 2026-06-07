@@ -14,5 +14,5 @@ COPY app app
 COPY migrations migrations
 EXPOSE 8000
 
-# Las variables de entorno se pasan desde docker-compose.yml o -e en docker run
-CMD ["/app/.venv/bin/fastapi", "run", "app/main.py", "--port", "8000", "--host", "0.0.0.0"]
+# Las variables de entorno se pasan desde docker-compose.yml o -e en docker run # "app/main.py"
+CMD ["/app/.venv/bin/fastapi", "run", "--entrypoint", "app.main:true_app", "--port", "8000", "--host", "0.0.0.0"]

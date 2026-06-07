@@ -1,5 +1,5 @@
 # app/services/habitsService.py - Lógica de negocio para los hábitos
-from datetime import timezone
+from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
@@ -29,6 +29,11 @@ def createHabit(habit: HabitCreate, db: Session) -> HabitResponse:
         # Si se especifica un orden, se asigna el siguiente número disponible
         max_order = db.query(Habit).order_by(Habit.order.desc()).first()
         habit.order = (max_order.order + 1) if max_order else 0
+    else:
+        # Comprobamos que existe
+        exists = db.query(Habit).filter(Habit.order == habit.order).first()
+        if exists:
+            raise HabitsException("El orden especificado ya existe")
     db_habit = Habit(
         name=habit.name,
         description=habit.description,
@@ -47,10 +52,13 @@ def createHabit(habit: HabitCreate, db: Session) -> HabitResponse:
 
 def createHabitRecord(record: HabitRecordCreate, db: Session) -> HabitRecordResponse:
     """Crea un nuevo registro de hábito en la base de datos."""
-    if record.date.tzinfo is None:
-        record.date = record.date.replace(tzinfo=timezone.utc)
-    elif record.date.tzinfo != timezone.utc:
-        record.date = record.date.astimezone(timezone.utc)
+    if record.date is None:
+        record.date = datetime.now(timezone.utc)
+    else:
+        if record.date.tzinfo is None:
+            record.date = record.date.replace(tzinfo=timezone.utc)
+        elif record.date.tzinfo != timezone.utc:
+            record.date = record.date.astimezone(timezone.utc)
 
     db_record = HabitRecord(
         habit_id=record.habit_id,

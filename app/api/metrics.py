@@ -58,7 +58,12 @@ class MetricBooleanResponse(BaseModel):
 # region Metrics
 
 
-@router.post("/", response_model=MetricsResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/",
+    response_model=MetricsResponse,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="create_metric",
+)
 def create_metric(metric: MetricsCreate, db: Session = Depends(get_db)):
     """
     Crea una nueva métrica, opcionalmente con posibles valores generados automáticamente.
@@ -72,7 +77,9 @@ def create_metric(metric: MetricsCreate, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
-@router.put("/{metric_id}", response_model=MetricsResponse)
+@router.put(
+    "/{metric_id}", response_model=MetricsResponse, operation_id="update_metric"
+)
 def update_metric(
     metric_id: int, metric: MetricsUpdate, db: Session = Depends(get_db)
 ) -> MetricsResponse:
@@ -88,7 +95,9 @@ def update_metric(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
-@router.delete("/{metric_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{metric_id}", status_code=status.HTTP_204_NO_CONTENT, operation_id="delete_metric"
+)
 def delete_metric(metric_id: int, db: Session = Depends(get_db)):
     """Elimina una métrica existente"""
     try:
@@ -103,7 +112,9 @@ def delete_metric(metric_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
-@router.get("/{metric_id}", response_model=MetricsCompleteResponse)
+@router.get(
+    "/{metric_id}", response_model=MetricsCompleteResponse, operation_id="read_metric"
+)
 def read_metric(
     metric_id: int, db: Session = Depends(get_db)
 ) -> MetricsCompleteResponse:
@@ -116,7 +127,7 @@ def read_metric(
     return db_metric
 
 
-@router.get("/", response_model=ListMetricsResponse)
+@router.get("/", response_model=ListMetricsResponse, operation_id="list_metrics")
 def list_metrics(
     skip: int = 0, limit: int = 10, db: Session = Depends(get_db)
 ) -> ListMetricsResponse:
@@ -132,7 +143,11 @@ def list_metrics(
 
 
 # region Possible y Values
-@router.post("/{metric_id}/possible_values", response_model=PossibleMetricValueResponse)
+@router.post(
+    "/{metric_id}/possible_values",
+    response_model=PossibleMetricValueResponse,
+    operation_id="create_possible_metric_value",
+)
 def create_possible_metric_value(
     metric_id: int,
     possible_value: PossibleMetricValueCreate,
@@ -147,7 +162,11 @@ def create_possible_metric_value(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
-@router.post("/{metric_id}/values", response_model=MetricsValueResponse)
+@router.post(
+    "/{metric_id}/values",
+    response_model=MetricsValueResponse,
+    operation_id="create_metric_value",
+)
 def create_metric_value(
     metric_id: int, metric_value: MetricsValueCreate, db: Session = Depends(get_db)
 ) -> MetricsValueResponse:
@@ -161,7 +180,9 @@ def create_metric_value(
 
 
 @router.put(
-    "/possible_values/{possible_value_id}", response_model=PossibleMetricValueResponse
+    "/possible_values/{possible_value_id}",
+    response_model=PossibleMetricValueResponse,
+    operation_id="update_possible_metric_value",
 )
 def update_possible_metric_value(
     possible_value_id: int,
@@ -184,7 +205,10 @@ def update_possible_metric_value(
 
 @router.put("/values/{value_id}", response_model=MetricsValueResponse)
 def update_metric_value(
-    value_id: int, metric_value: MetricsValueUpdate, db: Session = Depends(get_db)
+    value_id: int,
+    metric_value: MetricsValueUpdate,
+    db: Session = Depends(get_db),
+    operation_id="update_metric_value",
 ) -> MetricsValueResponse:
     """Actualiza un valor existente"""
     try:
@@ -199,7 +223,9 @@ def update_metric_value(
 
 
 @router.delete(
-    "/possible_values/{possible_value_id}", status_code=status.HTTP_204_NO_CONTENT
+    "/possible_values/{possible_value_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    operation_id="delete_possible_metric_value",
 )
 def delete_possible_metric_value(possible_value_id: int, db: Session = Depends(get_db)):
     """Elimina un posible valor existente"""
@@ -215,7 +241,11 @@ def delete_possible_metric_value(possible_value_id: int, db: Session = Depends(g
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
 
-@router.delete("/values/{value_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/values/{value_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    operation_id="delete_metric_value",
+)
 def delete_metric_value(value_id: int, db: Session = Depends(get_db)):
     """Elimina un valor existente"""
     try:
@@ -231,7 +261,9 @@ def delete_metric_value(value_id: int, db: Session = Depends(get_db)):
 
 
 @router.get(
-    "/possible_values/{possible_value_id}", response_model=PossibleMetricValueResponse
+    "/possible_values/{possible_value_id}",
+    response_model=PossibleMetricValueResponse,
+    operation_id="read_possible_metric_value",
 )
 def read_possible_metric_value(
     possible_value_id: int, db: Session = Depends(get_db)
@@ -245,7 +277,11 @@ def read_possible_metric_value(
     return db_possible
 
 
-@router.get("/values/{value_id}", response_model=MetricsValueResponse)
+@router.get(
+    "/values/{value_id}",
+    response_model=MetricsValueResponse,
+    operation_id="read_metric_value",
+)
 def read_metric_value(
     value_id: int, db: Session = Depends(get_db)
 ) -> MetricsValueResponse:
@@ -259,7 +295,9 @@ def read_metric_value(
 
 
 @router.get(
-    "/{metric_id}/possible_values", response_model=ListPossibleMetricValuesResponse
+    "/{metric_id}/possible_values",
+    response_model=ListPossibleMetricValuesResponse,
+    operation_id="list_possible_metric_values",
 )
 def list_possible_metric_values(
     metric_id: int, skip: int = 0, limit: int = 100, db: Session = Depends(get_db)
@@ -269,7 +307,11 @@ def list_possible_metric_values(
     return ListPossibleMetricValuesResponse(possibles=possibles, skip=skip, limit=limit)
 
 
-@router.get("/{metric_id}/values", response_model=ListMetricsValuesResponse)
+@router.get(
+    "/{metric_id}/values",
+    response_model=ListMetricsValuesResponse,
+    operation_id="list_metric_values",
+)
 def list_metric_values(
     metric_id: int, skip: int = 0, limit: int = 100, db: Session = Depends(get_db)
 ) -> ListMetricsValuesResponse:
@@ -278,7 +320,11 @@ def list_metric_values(
     return ListMetricsValuesResponse(values=values, skip=skip, limit=limit)
 
 
-@router.get("/set", response_model=ListMetricsValuesNotMetResponse)
+@router.get(
+    "/set",
+    response_model=ListMetricsValuesNotMetResponse,
+    operation_id="check_all_metric_values",
+)
 def check_all_metric_values(
     db: Session = Depends(get_db),
 ) -> ListMetricsValuesNotMetResponse:
@@ -293,7 +339,11 @@ def check_all_metric_values(
     )
 
 
-@router.get("/set/{metric_id}", response_model=MetricBooleanResponse)
+@router.get(
+    "/set/{metric_id}",
+    response_model=MetricBooleanResponse,
+    operation_id="check_metric_value",
+)
 def check_metric_value_set(
     metric_id: int, db: Session = Depends(get_db)
 ) -> MetricBooleanResponse:

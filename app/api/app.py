@@ -5,13 +5,14 @@ from sqlalchemy.orm import Session
 from app.api.event import router as event_router
 from app.api.event_status import router as event_status_router
 from app.api.event_type import router as event_type_router
+from app.api.habits import router as habits_router
 from app.api.metrics import router as metrics_router
 from app.api.repetition import router as repetition_router
 from app.api.task_list import router as task_list_router
 from app.core.config import settings
 from app.core.database import get_db
 
-true_app = FastAPI(title=settings.APP_NAME)
+app = FastAPI(title=settings.APP_NAME)
 api_router = APIRouter(prefix=settings.API_PREFIX)
 
 # Incluir routers
@@ -21,6 +22,7 @@ api_router.include_router(event_type_router)
 api_router.include_router(repetition_router)
 api_router.include_router(task_list_router)
 api_router.include_router(metrics_router)
+api_router.include_router(habits_router)
 # Abajo lo añadimos a la app principal
 
 
@@ -55,4 +57,4 @@ async def health_check(db: Session = Depends(get_db)):
 
 
 # Lo incluimos en la app principal
-true_app.include_router(api_router)
+app.include_router(api_router)
