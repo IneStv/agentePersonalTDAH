@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 class BasicHabitStatistics(BaseModel):
     date: datetime  # Fecha en la que se ha cumplido el hábito
-    count: int | bool | None  # Cuanto ha cumplido el hábito
+    count: int | bool  # Cuanto ha cumplido el hábito
 
 
 class HabitStatisticsSimpleResponse(

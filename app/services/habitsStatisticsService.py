@@ -1,6 +1,9 @@
 # app/services/habitsStatisticsService.py - Servicio para calcular estadísticas de hábitos
-from datetime import datetime, timedelta
+import base64
+import io
 
+import matplotlib.pyplot as plt
+import numpy as np
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import func, select
 from sqlalchemy.sql.operators import and_, or_
@@ -29,7 +32,7 @@ def calculateSimpleHabitStatistics(
     db: Session,
 ) -> HabitStatisticsSimpleResponse:
     """
-    Devuelve un conteo simple de cuántas veces se ha completado cada hábito dado en el rango de fechas dado.
+    Devuelve un conteo simple de cuántas veces se ha completado cada hábito en el rango de fechas dado.
     """
     # Pasamos a sql
     query = (
@@ -71,7 +74,7 @@ def calculateHabitStatistics(
     db: Session,
 ) -> HabitStatisticsResponse:
     """
-    Devuelve una lista de fechas y conteos de completados para cada hábito dado en el rango de fechas dado.
+    Devuelve una lista de fechas y conteos de completados para cada hábito en el rango de fechas dado.
     """
     # OBtenemos dentro de la fecha cuales cumplen
     query = (
@@ -84,7 +87,6 @@ def calculateHabitStatistics(
         .join(
             Habit, Habit.id == HabitRecord.habit_id
         )  # Obtenemos el habito y sus datos
-        .join(Habit, Habit.id == HabitRecord.habit_id)
         .where(
             HabitRecord.habit_id.in_(request.habit_ids),  # Debe ser de los solicitados
             HabitRecord.date >= request.start_date,  # Dentro del rango
@@ -107,3 +109,40 @@ def calculateHabitStatistics(
     return HabitStatisticsResponse(
         start_date=request.start_date, end_date=request.end_date, statistics=result_dict
     )
+
+
+def generateImageFromStatistics(
+    Statistics: HabitStatisticsResponse, db_session: Session
+):
+    """
+    Genera una imagen a partir de las estadísticas de hábitos. Usando matplotlib
+    """
+    plt.figure(figsize=(10, 6))
+    for habit_id, stats in Statistics.statistics.items():
+        dates = np.array(
+            [stat.date for stat in stats], dtype="datetime64"
+        )  # Convertir a formato datetime para matplotlib
+        counts = np.array([stat.count for stat in stats])
+        # Obtenemos el habito
+        habit = db_session.query(Habit).filter(Habit.id == habit_id).first()
+        if habit is None:
+            continue  # Si no encontramos el habito, saltamos
+        plt.plot(
+            dates, counts, marker=None, label=f"Habit {habit.name} (ID: {habit_id})"
+        )
+    plt.xlabel("Date")
+    plt.ylabel("Completion Count")
+    plt.title("Habit Completion Over Time")
+    plt.legend()
+    plt.grid()
+    # Guardar la imagen en un buffer
+    buf = io.BytesIO()
+    plt.savefig(buf, format="png")
+    plt.close()  # Cerramos la figura para liberar memoria
+    buf.seek(0)
+    # Convertir a base64 para enviar como string
+    image_base64 = (
+        f"data:image/png;base64,{base64.b64encode(buf.read()).decode('utf-8')}"
+    )
+    buf.close()
+    return image_base64

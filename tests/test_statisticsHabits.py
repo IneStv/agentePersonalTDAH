@@ -5,7 +5,11 @@ from sqlalchemy.orm import Session
 from app.models import Habit, HabitRecord
 from app.models.event import FrequencyEnum
 from app.schemas.habitsStatisticsService import HabitStatisticsRequest
-from app.services.habitsStatisticsService import calculateSimpleHabitStatistics
+from app.services.habitsStatisticsService import (
+    calculateHabitStatistics,
+    calculateSimpleHabitStatistics,
+    generateImageFromStatistics,
+)
 
 
 def create_habit_with_records(
@@ -100,3 +104,74 @@ def test_simple_statistics(db_session: Session):
     assert response.statistics[id1] == valid1
     assert response.statistics[id2] == valid2
     assert response.statistics[id3] == valid3
+
+
+def test_calculate_habit_statistics(db_session: Session):
+    # Generamos muchos datos en masa
+    start_date = date
+    end_date = date + timedelta(days=30)
+    end_date2 = end_date + timedelta(days=2)
+    valid1 = 12
+    id1 = create_habit_with_records(
+        "Test Habit",
+        start_date,
+        end_date,
+        5,
+        valid1,
+        False,
+        db_session,
+    )  # De 31: 12 seran validos
+    valid2 = 17
+    id2 = create_habit_with_records(
+        "Test Habit 2",
+        start_date,
+        end_date,
+        4,
+        valid2,
+        True,
+        db_session,
+    )  # De 31: 17 seran validos
+    valid3 = 31
+    id3 = create_habit_with_records(
+        "Test Habit 3",
+        start_date,
+        end_date,
+        3,
+        valid3,
+        False,
+        db_session,
+    )  # De 31: 31 seran validos
+    list_ids = [id1, id2, id3]
+    request = HabitStatisticsRequest(
+        habit_ids=list_ids, start_date=start_date, end_date=end_date2
+    )  # Rellenamos 31 pero pedimos 33
+    response = calculateHabitStatistics(request=request, db=db_session)
+
+    assert response is not None
+    assert response.start_date == start_date
+    assert response.end_date == end_date2
+
+    start_date_no_tz = start_date.replace(tzinfo=None)
+
+    list1 = response.statistics[id1]
+    assert len(list1) == 31  # Rellenados 31
+    assert list1[0].date == start_date_no_tz
+    assert list1[0].count == 5
+    assert list1[30].count != 5
+
+    list2 = response.statistics[id2]
+    assert len(list2) == 31
+    assert list2[0].date == start_date_no_tz
+    assert list2[0].count  # Boolean metric
+    assert not list2[30].count
+
+    list3 = response.statistics[id3]
+    assert len(list3) == 31
+    assert list3[0].date == start_date_no_tz
+    assert list3[0].count == 3
+    assert list3[30].count == 3
+
+    imageBase64 = generateImageFromStatistics(response, db_session)
+    assert imageBase64 is not None
+    assert isinstance(imageBase64, str)
+    assert imageBase64.startswith("data:image/png;base64,")
