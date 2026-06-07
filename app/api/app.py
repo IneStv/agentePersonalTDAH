@@ -11,7 +11,7 @@ from app.api.task_list import router as task_list_router
 from app.core.config import settings
 from app.core.database import get_db
 
-app = FastAPI(title=settings.APP_NAME)
+true_app = FastAPI(title=settings.APP_NAME)
 api_router = APIRouter(prefix=settings.API_PREFIX)
 
 # Incluir routers
@@ -55,4 +55,4 @@ async def health_check(db: Session = Depends(get_db)):
 
 
 # Lo incluimos en la app principal
-app.include_router(api_router)
+true_app.include_router(api_router)

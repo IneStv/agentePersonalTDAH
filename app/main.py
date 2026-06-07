@@ -1,15 +1,14 @@
-import uvicorn
+import models as models
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastmcp import FastMCP
+from services.eventRepetitionService import createAllRepetitions
+from services.taskListService import createSpecialTaskLists
 
-import app.models as models
-from app.api.app import app as fastapi_app
+from app.api.app import true_app as fastapi_app
 from app.core.config import settings
 from app.core.database import Base, engine
 from app.mcp.app import registerExtras
-from app.services.eventRepetitionService import createAllRepetitions
-from app.services.taskListService import createSpecialTaskLists
 
 # Cargar variables de entorno
 load_dotenv()
@@ -25,7 +24,7 @@ registerExtras(mcp)  # Registrar herramientas adicionales en MCP
 mcp_app = mcp.http_app(path="/mcp", transport="streamable-http")
 
 # Crear una aplicación combinada que incluye ambas rutas
-app = FastAPI(
+true_app = FastAPI(
     title="Personal Agent API with MCP",
     routes=[
         *mcp_app.routes,  # Rutas MCP
@@ -109,4 +108,3 @@ if __name__ == "__main__":
     print(f"🌐 API: http://{display_host}:{settings.APP_PORT}{settings.API_PREFIX}")
     print(f"📚 Documentación: http://{display_host}:{settings.APP_PORT}/docs")
     print(f"🔧 MCP disponible en: http://{display_host}:{settings.APP_PORT}/mcp")
-    uvicorn.run(app, host=settings.APP_HOST, port=settings.APP_PORT)
