@@ -9,7 +9,7 @@ from sqlalchemy.orm import sessionmaker
 # Ensure project root is on sys.path so `app` package is importable in tests
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from app.api.app import true_app as fastapi_app
+from app.api.app import app as fastapi_app
 from app.core.database import Base
 
 

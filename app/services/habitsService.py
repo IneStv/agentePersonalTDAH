@@ -114,11 +114,11 @@ def getHabitRecord(id: int, db: Session) -> HabitRecordResponse | None:
 # region Update
 
 
-def updateHabit(id: int, habit: HabitUpdate, db: Session) -> HabitResponse:
+def updateHabit(id: int, habit: HabitUpdate, db: Session) -> HabitResponse | None:
     """Actualiza un hábito específico en la base de datos."""
     db_habit = db.query(Habit).filter(Habit.id == id).first()
     if not db_habit:
-        raise HabitsException("Hábito no encontrado")
+        return None
     for field, value in habit.model_dump(exclude_unset=True).items():
         setattr(db_habit, field, value)
     db.commit()
@@ -128,11 +128,11 @@ def updateHabit(id: int, habit: HabitUpdate, db: Session) -> HabitResponse:
 
 def updateHabitRecord(
     id: int, record: HabitRecordUpdate, db: Session
-) -> HabitRecordResponse:
+) -> HabitRecordResponse | None:
     """Actualiza un registro de hábito específico en la base de datos."""
     db_record = db.query(HabitRecord).filter(HabitRecord.id == id).first()
     if not db_record:
-        raise HabitsException("Registro de hábito no encontrado")
+        return None
     for field, value in record.model_dump(exclude_unset=True).items():
         setattr(db_record, field, value)
     db.commit()

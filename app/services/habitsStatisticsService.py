@@ -1,5 +1,8 @@
 # app/services/habitsStatisticsService.py - Servicio para calcular estadísticas de hábitos
+
 import io
+from collections import defaultdict
+from datetime import date, datetime, timedelta
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -8,12 +11,38 @@ from sqlalchemy.sql.expression import func, select
 from sqlalchemy.sql.operators import and_, or_
 
 from app.models import Habit, HabitRecord
+from app.models.event import FrequencyEnum
 from app.schemas.habitsStatisticsService import (
     BasicHabitStatistics,
     HabitStatisticsRequest,
     HabitStatisticsResponse,
     HabitStatisticsSimpleResponse,
 )
+
+
+# Lunes
+def to_week(dt: date) -> date:
+    return dt - timedelta(days=dt.weekday())
+
+
+def to_month(dt: date) -> date:
+    return dt.replace(day=1)
+
+
+def to_year(dt: date) -> date:
+    return dt.replace(month=1, day=1)
+
+
+# Para agrupar
+def normalize_date(dt: datetime, group_by: FrequencyEnum) -> datetime:
+    if group_by == FrequencyEnum.weekly:
+        return dt - timedelta(days=dt.weekday())
+    elif group_by == FrequencyEnum.monthly:
+        return dt.replace(day=1)
+    elif group_by == FrequencyEnum.yearly:
+        return dt.replace(month=1, day=1)
+    else:
+        return dt
 
 
 # Otra funcion generara una imagen usando el resultado
@@ -64,40 +93,47 @@ def calculateHabitStatistics(
     db: Session,
 ) -> HabitStatisticsResponse:
     """
-    Devuelve una lista de fechas y conteos de completados para cada hábito en el rango de fechas dado.
+    Devuelve un conteo detallado de cuántas veces se ha completado cada hábito
+    Permite agrupar por día, semana, mes o año según el parámetro group_by en HabitStatisticsRequest
     """
-    # OBtenemos dentro de la fecha cuales cumplen
     query = (
         select(
             HabitRecord.habit_id,
             HabitRecord.date,
             HabitRecord.completion,
-            Habit.booleanMetric,
         )
-        .join(
-            Habit, Habit.id == HabitRecord.habit_id
-        )  # Obtenemos el habito y sus datos
+        .join(Habit, Habit.id == HabitRecord.habit_id)
         .where(
-            HabitRecord.habit_id.in_(request.habit_ids),  # Debe ser de los solicitados
-            HabitRecord.date >= request.start_date,  # Dentro del rango
+            HabitRecord.habit_id.in_(request.habit_ids),
+            HabitRecord.date >= request.start_date,
             HabitRecord.date <= request.end_date,
         )
-        .order_by(
-            HabitRecord.habit_id,
-            HabitRecord.date,
-        )
+        .order_by(HabitRecord.habit_id, HabitRecord.date)
     )
-    result = db.execute(query).fetchall()  # Ejecutamos la sentencia
-    result_dict = {}
+
+    result = db.execute(query).fetchall()
+
+    grouped: dict[int, dict] = defaultdict(lambda: defaultdict(int))
+    # estructura: {habit_id: {date: count}}
+
     for row in result:
-        if row.habit_id not in result_dict:
-            result_dict[row.habit_id] = []
-        value = bool(row.completion) if row.booleanMetric else row.completion
-        result_dict[row.habit_id].append(
-            BasicHabitStatistics(date=row.date, count=value)
-        )
+        grouped_date = normalize_date(row.date, request.group_by)
+
+        grouped[row.habit_id][grouped_date] += row.completion
+
+    # convertir a DTO
+    result_dict: dict[int, list[BasicHabitStatistics]] = {}
+
+    for habit_id, date_map in grouped.items():
+        result_dict[habit_id] = [
+            BasicHabitStatistics(date=date, count=count)
+            for date, count in sorted(date_map.items())
+        ]
+
     return HabitStatisticsResponse(
-        start_date=request.start_date, end_date=request.end_date, statistics=result_dict
+        start_date=request.start_date,
+        end_date=request.end_date,
+        statistics=result_dict,
     )
 
 
@@ -108,6 +144,7 @@ def generateImageFromStatistics(
     Genera una imagen a partir de las estadísticas de hábitos. Usando matplotlib
     """
     plt.figure(figsize=(10, 6))
+    dates = None
     for habit_id, stats in Statistics.statistics.items():
         dates = np.array(
             [stat.date for stat in stats], dtype="datetime64"
@@ -121,6 +158,9 @@ def generateImageFromStatistics(
             dates, counts, marker=None, label=f"Habit {habit.name} (ID: {habit_id})"
         )
     plt.xlabel("Date")
+    if dates is not None:  # Si no hay fechas, no intentamos configurar los ticks
+        step = max(1, len(dates) // 10)
+        plt.xticks(dates[::step], rotation=15)
     plt.ylabel("Completion Count")
     plt.title("Habit Completion Over Time")
     plt.legend()

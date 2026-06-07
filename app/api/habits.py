@@ -238,7 +238,7 @@ def delete_habit_record(record_id: int, db: Session = Depends(get_db)) -> None:
 # region Statistics
 
 
-@router.get(
+@router.post(
     "/statistics/simple",
     response_model=habitsStatisticsService.HabitStatisticsSimpleResponse,
     status_code=status.HTTP_200_OK,
@@ -277,7 +277,7 @@ def get_image_habit_statistics_simple(
             yield chunk
 
 
-@router.get(
+@router.post(
     "/statistics/medium",
     response_model=habitsStatisticsService.HabitStatisticsResponse,
     status_code=status.HTTP_200_OK,
@@ -289,7 +289,8 @@ def get_habit_statistics_medium(
 ) -> habitsStatisticsService.HabitStatisticsResponse:
     """
     Dado una lista de habitos y dos fechas, devuelve un diccionario
-    con key la id y una lista de fecha y valor
+    con key la id y una lista de fecha y valor, permite agrupar daily,weekly,montly o yearly
+    el valor indica cuantas veces se ha realizado, no si se ha cumplido la cuota
     """
     stats = habitsStatisticsService.calculateHabitStatistics(request, db)
     return stats

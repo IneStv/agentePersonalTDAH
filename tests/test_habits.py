@@ -44,7 +44,9 @@ def create_habit(db: Session, habit_data: HabitCreate) -> Habit:
 
 
 def create_habit_record(db: Session, record_data: HabitRecordCreate):
-    if record_data.date.tzinfo is None:
+    if record_data.date is None:
+        pass
+    elif record_data.date.tzinfo is None:
         record_data.date = record_data.date.replace(tzinfo=timezone.utc)
     elif record_data.date.tzinfo != timezone.utc:
         record_data.date = record_data.date.astimezone(timezone.utc)
@@ -155,12 +157,28 @@ def test_update_habit(db_session: Session):
         booleanMetric=False,
     )
     habit_response = updateHabit(habit.id, updated_data, db_session)
+    assert habit_response is not None
     assert habit_response.description == updated_data.description
     assert habit_response.frequency == updated_data.frequency
     assert habit_response.frequencyQuantity == updated_data.frequencyQuantity
     assert habit_response.presentation == updated_data.presentation
     assert habit_response.emoji == updated_data.emoji
     assert habit_response.booleanMetric == updated_data.booleanMetric
+
+
+def test_update_habit_not_found(db_session: Session):
+    # Intentar actualizar un hábito que no existe
+    updated_data = HabitUpdate(
+        name="No existe",
+        description="Este hábito no existe",
+        frequency=FrequencyEnum.daily,
+        frequencyQuantity=1,
+        presentation=PresentationEnum.abajo,
+        emoji="❌",
+        booleanMetric=True,
+    )
+    habit_response = updateHabit(9999, updated_data, db_session)  # ID inexistente
+    assert habit_response is None
 
 
 def test_update_habit_record(db_session: Session):
@@ -193,6 +211,7 @@ def test_update_habit_record(db_session: Session):
     updated_record_response = updateHabitRecord(
         record_response.id, updated_record_data, db_session
     )
+    assert updated_record_response is not None
     assert updated_record_response.completion == updated_record_data.completion
     # Pasamos a utc
     updated_record_date_utc = updated_record_response.date.replace(tzinfo=timezone.utc)
@@ -200,6 +219,18 @@ def test_update_habit_record(db_session: Session):
     assert updated_record_response.habit_id == record_response.habit_id
     assert updated_record_response.id == record_response.id
     assert updated_record_response.completion == updated_record_data.completion
+
+
+def test_update_habit_record_not_found(db_session: Session):
+    # Intentar actualizar un registro de hábito que no existe
+    updated_record_data = HabitRecordUpdate(
+        date=date,
+        completion=False,
+    )
+    updated_record_response = updateHabitRecord(
+        9999, updated_record_data, db_session
+    )  # ID inexistente
+    assert updated_record_response is None
 
 
 def test_delete_habit(db_session: Session):
@@ -222,6 +253,12 @@ def test_delete_habit(db_session: Session):
     # Buscamos en la bd
     deleted_habit = db_session.query(Habit).filter(Habit.id == habit.id).first()
     assert deleted_habit is None
+
+
+def test_delete_habit_not_found(db_session: Session):
+    # Intentar eliminar un hábito que no existe
+    delete_response = deleteHabit(9999, db_session)  # ID inexistente
+    assert not delete_response
 
 
 def test_delete_habit_records(db_session: Session):
@@ -261,6 +298,12 @@ def test_delete_habit_records(db_session: Session):
     assert deleted_habit_records is None
 
 
+def test_delete_habit_record_not_found(db_session: Session):
+    # Intentar eliminar un registro de hábito que no existe
+    delete_response = deleteHabitRecord(9999, db_session)  # ID inexistente
+    assert not delete_response
+
+
 def test_get_habit(db_session: Session):
     # Crear un hábito para obtener
     habit_data = HabitCreate(
@@ -285,6 +328,12 @@ def test_get_habit(db_session: Session):
     assert habit_response.presentation == habit_data.presentation
     assert habit_response.emoji == habit_data.emoji
     assert habit_response.booleanMetric == habit_data.booleanMetric
+
+
+def test_get_habit_not_found(db_session: Session):
+    # Intentar obtener un hábito que no existe
+    habit_response = getHabit(9999, db_session)  # ID inexistente
+    assert habit_response is None
 
 
 def test_get_habit_records(db_session: Session):
@@ -317,6 +366,12 @@ def test_get_habit_records(db_session: Session):
     habit_response_date_utc = habit_record_response.date.replace(tzinfo=timezone.utc)
     assert habit_response_date_utc == record_data.date
     assert habit_record_response.completion == record_data.completion
+
+
+def test_get_habit_record_not_found(db_session: Session):
+    # Intentar obtener un registro de hábito que no existe
+    habit_record_response = getHabitRecord(9999, db_session)  # ID inexistente
+    assert habit_record_response is None
 
 
 def test_list_habits(db_session: Session):
