@@ -15,6 +15,7 @@ from app.models.event import (
     Metrics,
     MetricsValue,
     PossibleMetricValue,
+    PresentationEnum,
     Repetition,
     TaskList,
 )
@@ -31,4 +32,5 @@ __all__ = [
     "Habit",
     "HabitRecord",
     "FrequencyEnum",
+    "PresentationEnum",
 ]

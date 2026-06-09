@@ -1,5 +1,4 @@
 # app/services/habitsStatisticsService.py - Servicio para calcular estadísticas de hábitos
-
 import io
 from collections import defaultdict
 from datetime import date, datetime, timedelta
@@ -11,7 +10,7 @@ from sqlalchemy.sql.expression import func, select
 from sqlalchemy.sql.operators import and_, or_
 
 from app.models import FrequencyEnum, Habit, HabitRecord
-from app.schemas.habitsStatisticsService import (
+from app.schemas.habitsStatistics import (
     BasicHabitStatistics,
     HabitStatisticsRequest,
     HabitStatisticsResponse,

@@ -17,6 +17,12 @@ from app.schemas.habits import (
     HabitResponse,
     HabitUpdate,
 )
+from app.schemas.habitsStatistics import (
+    BasicHabitStatistics,
+    HabitStatisticsRequest,
+    HabitStatisticsResponse,
+    HabitStatisticsSimpleResponse,
+)
 from app.schemas.metrics import (
     MetricsCompleteResponse,
     MetricsCreate,
@@ -27,6 +33,10 @@ from app.schemas.metrics import (
     PossibleMetricValueCreate,
     PossibleMetricValueResponse,
     PossibleMetricValueUpdate,
+)
+from app.schemas.metricsStatistics import (
+    MetricStatisticsRequest,
+    MetricStatisticsSimpleResponse,
 )
 from app.schemas.task_lists import (
     ListTaskListsResponse,
@@ -68,4 +78,10 @@ __all__ = [
     "TaskListCreate",
     "TaskListResponse",
     "TaskListUpdate",
+    "BasicHabitStatistics",
+    "HabitStatisticsRequest",
+    "HabitStatisticsResponse",
+    "HabitStatisticsSimpleResponse",
+    "MetricStatisticsRequest",
+    "MetricStatisticsSimpleResponse",
 ]

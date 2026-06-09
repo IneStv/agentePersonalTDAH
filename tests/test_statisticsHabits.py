@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Habit, HabitRecord
 from app.models.event import FrequencyEnum
-from app.schemas.habitsStatisticsService import HabitStatisticsRequest
+from app.schemas.habitsStatistics import HabitStatisticsRequest
 from app.services.habitsStatisticsService import (
     calculateHabitStatistics,
     calculateSimpleHabitStatistics,
