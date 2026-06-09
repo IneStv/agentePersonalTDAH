@@ -252,7 +252,10 @@ def get_habit_statistics_simple(
     Dado una lista de habitos y dos fechas, devuelve un diccionario
     con key la id y value el número de veces que se ha cumplido el hábito en el periodo
     """
-    stats = habitsStatisticsService.calculateSimpleHabitStatistics(request, db)
+    try:
+        stats = habitsStatisticsService.calculateSimpleHabitStatistics(request, db)
+    except habitsStatisticsService.HabitsException as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     return stats
 
 
@@ -270,7 +273,10 @@ def get_image_habit_statistics_simple(
     Dado una lista de habitos y dos fechas, devuelve una grafica
     con el número que se ha cumplido el hábito/s en el periodo
     """
-    stats = habitsStatisticsService.calculateSimpleHabitStatistics(request, db)
+    try:
+        stats = habitsStatisticsService.calculateSimpleHabitStatistics(request, db)
+    except habitsStatisticsService.HabitsException as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     image = habitsStatisticsService.generateImageFromSimpleStatistics(stats, db)
     with read_image(image) as image_file:
         for chunk in image_file:
@@ -292,7 +298,10 @@ def get_habit_statistics_medium(
     con key la id y una lista de fecha y valor, permite agrupar daily,weekly,montly o yearly
     el valor indica cuantas veces se ha realizado, no si se ha cumplido la cuota
     """
-    stats = habitsStatisticsService.calculateHabitStatistics(request, db)
+    try:
+        stats = habitsStatisticsService.calculateHabitStatistics(request, db)
+    except habitsStatisticsService.HabitsException as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     return stats
 
 
@@ -310,7 +319,10 @@ def get_image_habit_statistics_medium(
     Dado una lista de habitos y dos fechas, devuelve una grafica
     con la evolución del hábito/s en el periodo
     """
-    stats = habitsStatisticsService.calculateHabitStatistics(request, db)
+    try:
+        stats = habitsStatisticsService.calculateHabitStatistics(request, db)
+    except habitsStatisticsService.HabitsException as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     image = habitsStatisticsService.generateImageFromStatistics(stats, db)
     with read_image(image) as image_file:
         for chunk in image_file:

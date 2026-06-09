@@ -10,14 +10,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import func, select
 from sqlalchemy.sql.operators import and_, or_
 
-from app.models import Habit, HabitRecord
-from app.models.event import FrequencyEnum
+from app.models import FrequencyEnum, Habit, HabitRecord
 from app.schemas.habitsStatisticsService import (
     BasicHabitStatistics,
     HabitStatisticsRequest,
     HabitStatisticsResponse,
     HabitStatisticsSimpleResponse,
 )
+from app.services.habitsService import HabitsException
 
 
 # Lunes
@@ -53,6 +53,9 @@ def calculateSimpleHabitStatistics(
     """
     Devuelve un conteo simple de cuántas veces se ha completado cada hábito en el rango de fechas dado.
     """
+    # Comprobamos que start_date < a end_date
+    if request.start_date > request.end_date:
+        raise HabitsException("start_date debe ser menor a end_date")
     # Pasamos a sql
     query = (
         select(
@@ -96,6 +99,9 @@ def calculateHabitStatistics(
     Devuelve un conteo detallado de cuántas veces se ha completado cada hábito
     Permite agrupar por día, semana, mes o año según el parámetro group_by en HabitStatisticsRequest
     """
+    # Comprobamos que start_date < a end_date
+    if request.start_date > request.end_date:
+        raise HabitsException("start_date debe ser menor a end_date")
     query = (
         select(
             HabitRecord.habit_id,
@@ -161,7 +167,7 @@ def generateImageFromStatistics(
     if dates is not None:  # Si no hay fechas, no intentamos configurar los ticks
         step = max(1, len(dates) // 10)
         plt.xticks(dates[::step], rotation=15)
-    plt.ylabel("Completion Count")
+    plt.ylabel("Value")
     plt.title("Habit Completion Over Time")
     plt.legend()
     plt.grid()
