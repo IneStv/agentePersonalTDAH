@@ -2,11 +2,15 @@
 CRUD metricas.
 """
 
+from typing import Iterable
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 import app.services.metricsService as metricsService
+import app.services.metricsStatisticsService as metricsStatisticsService
+from app.api.habits import Base64ImagePng, read_image
 from app.core.database import get_db
 from app.schemas import (
     MetricsCreate,
@@ -356,3 +360,52 @@ def check_metric_value_set(
         met=metricsService.checkIfMetricValueWasSet(metric_id=metric_id, db=db),
     )
     return returned
+
+
+@router.post(
+    "/statistics",
+    response_model=metricsStatisticsService.MetricStatisticsSimpleResponse,
+    operation_id="calculate_simple_metric_statistics",
+)
+def calculate_simple_metric_statistics(
+    request: metricsStatisticsService.MetricStatisticsRequest,
+    db: Session = Depends(get_db),
+) -> metricsStatisticsService.MetricStatisticsSimpleResponse:
+    """
+    Calcula estadísticas simples para una métrica dada un rango de fechas.
+    Devuelve la frecuencia de cada posible valor dentro del rango especificado.
+    La lisa es value_id, cantidad
+    """
+    try:
+        return metricsStatisticsService.calculateSimpleMetricStatistics(
+            request=request, db=db
+        )
+    except metricsStatisticsService.MetricsException as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+
+
+@router.post(
+    "/statistics/image",
+    response_class=Base64ImagePng,
+    operation_id="get_image_simple_metric_statistics",
+)
+def get_image_simple_metric_statistics(
+    request: metricsStatisticsService.MetricStatisticsRequest,
+    db: Session = Depends(get_db),
+) -> Iterable[bytes]:
+    """
+    Calcula estadísticas simples para una métrica dada un rango de fechas y devuelve una imagen con la gráfica.
+    Devuelve la frecuencia de cada posible valor dentro del rango especificado.
+    """
+    try:
+        stats = metricsStatisticsService.calculateSimpleMetricStatistics(
+            request=request, db=db
+        )
+        image = metricsStatisticsService.generateImageFromSimpleMetricStatistics(
+            request=stats, db=db
+        )
+        with read_image(image) as image_file:
+            for chunk in image_file:
+                yield chunk
+    except metricsStatisticsService.MetricsException as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

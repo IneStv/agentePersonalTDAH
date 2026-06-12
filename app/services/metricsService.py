@@ -29,12 +29,6 @@ class MetricsException(Exception):
 
 def createMetric(metric: MetricsCreate, db: Session) -> MetricsResponse:
     """Crea una nueva métrica en la base de datos"""
-
-    if metric.frequency not in FrequencyEnum.__members__:
-        raise MetricsException(f"Frecuencia no válida: {metric.frequency}")
-    if metric.presentation not in PresentationEnum.__members__:
-        raise MetricsException(f"Presentación no válida: {metric.presentation}")
-
     new_metric = Metrics(
         name=metric.name,
         frequency=metric.frequency,
@@ -103,14 +97,14 @@ def updateMetric(
         existing_metric.name = metric.name
 
     if metric.frequency is not None:
-        frequency = FrequencyEnum[metric.frequency]
+        frequency = metric.frequency
         if frequency is not None:
             existing_metric.frequency = frequency
         else:
             raise MetricsException(f"Frecuencia no válida: {metric.frequency}")
 
     if metric.presentation is not None:
-        presentation = PresentationEnum[metric.presentation]
+        presentation = metric.presentation
         if presentation is not None:
             existing_metric.presentation = presentation
         else:

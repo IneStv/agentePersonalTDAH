@@ -3,6 +3,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
+from app.models import FrequencyEnum, PresentationEnum
+
 # region Responses
 
 
@@ -46,8 +48,8 @@ class MetricsCompleteResponse(MetricsResponse):
 
 class MetricsCreate(BaseModel):
     name: str
-    frequency: str
-    presentation: str | None = None
+    frequency: FrequencyEnum
+    presentation: PresentationEnum
     ask: bool = False
     possible_values: int | None = (
         None  # Crear automaticamente posibles valores de 0 a n
@@ -56,8 +58,8 @@ class MetricsCreate(BaseModel):
 
 class MetricsUpdate(BaseModel):
     name: str | None = None
-    frequency: str | None = None
-    presentation: str | None = None
+    frequency: FrequencyEnum | None = None
+    presentation: PresentationEnum | None = None
     ask: bool | None = None
 
 

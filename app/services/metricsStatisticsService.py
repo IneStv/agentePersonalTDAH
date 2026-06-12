@@ -1,15 +1,12 @@
 # app/services/metricsStatisticsService.py - Servicio para calcular estadísticas de métricas
 import io
-from collections import defaultdict
-from datetime import date, datetime, timedelta
 
 import matplotlib.pyplot as plt
-import numpy as np
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import func, select
-from sqlalchemy.sql.operators import and_, or_
+from sqlalchemy.sql.operators import and_
 
-from app.models import FrequencyEnum, Metrics, MetricsValue, PossibleMetricValue
+from app.models import Metrics, MetricsValue, PossibleMetricValue
 from app.schemas.metricsStatistics import (
     MetricStatisticsRequest,
     MetricStatisticsSimpleResponse,
@@ -44,7 +41,7 @@ def calculateSimpleMetricStatistics(
             )
         )
         .group_by(MetricsValue.metric_id, MetricsValue.value_id)
-        .order_by(MetricsValue.metric_id, MetricsValue.timestamp)
+        .order_by(MetricsValue.metric_id, MetricsValue.value_id)
     )
     result = db.execute(query).fetchall()  # Ejecutamos la sentencia
     returned_result: dict[int, list[tuple[int, int]]] = {}
@@ -61,18 +58,41 @@ def calculateSimpleMetricStatistics(
 
 
 def generateImageFromSimpleMetricStatistics(
-    request: MetricStatisticsSimpleResponse,
+    request: MetricStatisticsSimpleResponse, db: Session
 ) -> bytes:
     """Genera una imagen a partir de las estadísticas simples de métricas."""
     fig, ax = plt.subplots()
     for metric_id, values in request.statistics.items():
         x = [value_id for value_id, count in values]
         y = [count for value_id, count in values]
-        ax.bar(x, y, label=f"Métrica {metric_id}")
-    ax.set_xlabel("ID del valor")
+        # Obtenemos el nombre de los valores para esa métrica
+        value_names = (
+            db.query(PossibleMetricValue.name, PossibleMetricValue.id)
+            .filter(
+                and_(
+                    PossibleMetricValue.metric_id == metric_id,
+                    PossibleMetricValue.id.in_(x),
+                )
+            )
+            .all()
+        )
+        metric_name = db.query(Metrics.name).filter(Metrics.id == metric_id).first()
+        if metric_name is not None:
+            metric_name = metric_name[0]
+        else:
+            metric_name = f"Métrica {metric_id}"
+        # Ordenamos los nombres de los valores en base a las value_id de X
+        # # Diccionario {value_id: name}
+        value_dict = {value_id: name for name, value_id in value_names}
+        # Nombres ordenados según x
+        ordered_names = [value_dict[value_id] for value_id in x]
+
+        ax.bar(ordered_names, y, label=metric_name)
+
+    ax.set_xlabel("Nombre del valor")
     ax.set_ylabel("Cantidad")
     ax.set_title(
-        f"Estadísticas de métricas desde {request.start_date} hasta {request.end_date}"
+        f"Métricas desde {request.start_date.strftime('%Y-%m-%d')} hasta {request.end_date.strftime('%Y-%m-%d')}"
     )
     ax.legend()
     # Guardamos la imagen en un buffer

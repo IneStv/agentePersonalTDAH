@@ -84,8 +84,8 @@ def test_create_metric(db_session: Session):
     """Prueba la creación de una métrica"""
     metric_data = MetricsCreate(
         name="Test Metric",
-        frequency=FrequencyEnum.daily.value,
-        presentation=PresentationEnum.abajo.value,
+        frequency=FrequencyEnum.daily,
+        presentation=PresentationEnum.abajo,
         ask=True,
         possible_values=None,
     )
@@ -95,9 +95,9 @@ def test_create_metric(db_session: Session):
 
     assert metric is not None
     assert metric.name == metric_data.name
-    assert metric.frequency.value == metric_data.frequency
+    assert metric.frequency == metric_data.frequency
     assert metric.presentation is not None
-    assert metric.presentation.value == metric_data.presentation
+    assert metric.presentation == metric_data.presentation
     assert metric.ask == metric_data.ask
 
 
@@ -139,8 +139,8 @@ def test_update_metric(db_session: Session):
     metric = create_metric(db_session)
     update_data = MetricsUpdate(
         name="Updated Metric",
-        frequency=FrequencyEnum.weekly.value,
-        presentation=PresentationEnum.arriba.value,
+        frequency=FrequencyEnum.weekly,
+        presentation=PresentationEnum.arriba,
         ask=False,
     )
     updateMetric(metric.id, update_data, db_session)
@@ -149,9 +149,9 @@ def test_update_metric(db_session: Session):
 
     assert updated_metric is not None
     assert updated_metric.name == update_data.name
-    assert updated_metric.frequency.value == update_data.frequency
+    assert updated_metric.frequency == update_data.frequency
     assert updated_metric.presentation is not None
-    assert updated_metric.presentation.value == update_data.presentation
+    assert updated_metric.presentation == update_data.presentation
     assert updated_metric.ask == update_data.ask
 
 

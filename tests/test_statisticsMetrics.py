@@ -70,5 +70,5 @@ def test_calculate_simple_metric_statistics(db_session: Session):
         2: [(4, 1), (5, 1)],
     }
 
-    image: bytes = generateImageFromSimpleMetricStatistics(response)
+    image: bytes = generateImageFromSimpleMetricStatistics(response, db_session)
     assert image is not None
