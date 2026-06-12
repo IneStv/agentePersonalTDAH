@@ -12,6 +12,8 @@ from app.services.habitsStatisticsService import (
     generateImageFromStatistics,
 )
 
+print("=== Tests Habits statistics ===")
+
 
 def create_habit_with_records(
     habit_name: str,

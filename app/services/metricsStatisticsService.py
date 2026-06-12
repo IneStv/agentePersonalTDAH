@@ -20,6 +20,7 @@ from app.services.metricsService import MetricsException
 def calculateSimpleMetricStatistics(
     request: MetricStatisticsRequest, db: Session
 ) -> MetricStatisticsSimpleResponse:
+    """Obtiene para cada posible valro de las métricas solicitadas cuantas veces ha sido escogido en el rango de fechas indicado."""
     # Comprobar fecha
     if request.start_date > request.end_date:
         raise MetricsException(
@@ -36,8 +37,10 @@ def calculateSimpleMetricStatistics(
         .filter(
             and_(
                 MetricsValue.metric_id.in_(request.metric_ids),
-                MetricsValue.timestamp >= request.start_date,
-                MetricsValue.timestamp <= request.end_date,
+                and_(
+                    MetricsValue.timestamp >= request.start_date,
+                    MetricsValue.timestamp <= request.end_date,
+                ),
             )
         )
         .group_by(MetricsValue.metric_id, MetricsValue.value_id)
@@ -57,13 +60,24 @@ def calculateSimpleMetricStatistics(
     )
 
 
-def calculateMetricStatistics(request: MetricStatisticsRequest):
-    raise NotImplementedError("Función no implementada aún")
-
-
-def generateImageFromSimpleMetricStatistics():
-    raise NotImplementedError("Función no implementada aún")
-
-
-def generateImageFromMetricStatistics():
-    raise NotImplementedError("Función no implementada aún")
+def generateImageFromSimpleMetricStatistics(
+    request: MetricStatisticsSimpleResponse,
+) -> bytes:
+    """Genera una imagen a partir de las estadísticas simples de métricas."""
+    fig, ax = plt.subplots()
+    for metric_id, values in request.statistics.items():
+        x = [value_id for value_id, count in values]
+        y = [count for value_id, count in values]
+        ax.bar(x, y, label=f"Métrica {metric_id}")
+    ax.set_xlabel("ID del valor")
+    ax.set_ylabel("Cantidad")
+    ax.set_title(
+        f"Estadísticas de métricas desde {request.start_date} hasta {request.end_date}"
+    )
+    ax.legend()
+    # Guardamos la imagen en un buffer
+    buf = io.BytesIO()
+    plt.savefig(buf, format="png")
+    plt.close(fig)
+    buf.seek(0)
+    return buf.getvalue()

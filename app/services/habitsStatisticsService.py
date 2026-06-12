@@ -175,9 +175,7 @@ def generateImageFromStatistics(
     plt.savefig(buf, format="png")
     plt.close()  # Cerramos la figura para liberar memoria
     buf.seek(0)
-    binary_image = buf.read()
-    buf.close()
-    return binary_image
+    return buf.getvalue()
 
 
 def generateImageFromSimpleStatistics(
