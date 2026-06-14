@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from app.models import Metrics, MetricsValue, PossibleMetricValue
-from app.models.event import FrequencyEnum, PresentationEnum
+from app.models.event import FrequencyEnum
 from app.schemas import (
     MetricsCreate,
     MetricsResponse,

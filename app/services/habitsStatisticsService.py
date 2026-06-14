@@ -1,10 +1,10 @@
 # app/services/habitsStatisticsService.py - Servicio para calcular estadísticas de hábitos
-import io
 from collections import defaultdict
 from datetime import date, datetime, timedelta
+from io import BytesIO
 
-import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.figure import Figure
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import func, select
 from sqlalchemy.sql.operators import and_, or_
@@ -144,66 +144,76 @@ def calculateHabitStatistics(
 
 def generateImageFromStatistics(
     Statistics: HabitStatisticsResponse, db_session: Session
-) -> bytes:
+) -> BytesIO:
     """
     Genera una imagen a partir de las estadísticas de hábitos. Usando matplotlib
     """
-    plt.figure(figsize=(10, 6))
+    fig = Figure(figsize=(10, 6))
+    ax = fig.subplots()
     dates = None
-    for habit_id, stats in Statistics.statistics.items():
-        dates = np.array(
-            [stat.date for stat in stats], dtype="datetime64"
-        )  # Convertir a formato datetime para matplotlib
-        counts = np.array([stat.count for stat in stats])
-        # Obtenemos el habito
-        habit = db_session.query(Habit).filter(Habit.id == habit_id).first()
-        if habit is None:
-            continue  # Si no encontramos el habito, saltamos
-        plt.plot(
-            dates, counts, marker=None, label=f"Habit {habit.name} (ID: {habit_id})"
-        )
-    plt.xlabel("Date")
-    if dates is not None:  # Si no hay fechas, no intentamos configurar los ticks
-        step = max(1, len(dates) // 10)
-        plt.xticks(dates[::step], rotation=15)
-    plt.ylabel("Value")
-    plt.title("Habit Completion Over Time")
-    plt.legend()
-    plt.grid()
-    # Guardar la imagen en un buffer
-    buf = io.BytesIO()
-    plt.savefig(buf, format="png")
-    plt.close()  # Cerramos la figura para liberar memoria
+    try:
+        for habit_id, stats in Statistics.statistics.items():
+            dates = np.array(
+                [stat.date for stat in stats], dtype="datetime64"
+            )  # Convertir a formato datetime para matplotlib
+            counts = np.array([stat.count for stat in stats])
+            # Obtenemos el habito
+            habit = db_session.query(Habit).filter(Habit.id == habit_id).first()
+            if habit is None:
+                continue  # Si no encontramos el habito, saltamos
+            ax.plot(
+                dates, counts, marker=None, label=f"Habit {habit.name} (ID: {habit_id})"
+            )
+        ax.set_xlabel("Date")
+        if dates is not None:  # Si no hay fechas, no intentamos configurar los ticks
+            step = max(1, len(dates) // 10)
+            ax.set_xticks(dates[::step])
+            ax.tick_params(axis="x", labelrotation=15)
+        ax.set_ylabel("Value")
+        ax.set_title("Habit Completion Over Time")
+        ax.legend()
+        ax.grid()
+        buf = BytesIO()
+        fig.savefig(buf, format="png")
+    except Exception as e:
+        raise HabitsException(f"Error al generar la imagen: {str(e)}")
+    finally:
+        fig.clear()
     buf.seek(0)
-    return buf.getvalue()
+    return buf
 
 
 def generateImageFromSimpleStatistics(
     Statistics: HabitStatisticsSimpleResponse, db_session: Session
-) -> bytes:
+) -> BytesIO:
     """
     Genera una imagen a partir de las estadísticas simples de hábitos. Usando matplotlib
     """
-    plt.figure(figsize=(10, 6))
+    fig = Figure(figsize=(10, 6))
+    ax = fig.subplots()
     habit_names = []
     habit_ids = list(Statistics.statistics.keys())
-    for habit_id in habit_ids:
-        habit = db_session.query(Habit).filter(Habit.id == habit_id).first()
-        if habit is not None:
-            habit_names.append(f"{habit.name} (ID: {habit_id})")
-        else:
-            habit_names.append(f"ID {habit_id}")
+    try:
+        for habit_id in habit_ids:
+            habit = db_session.query(Habit).filter(Habit.id == habit_id).first()
+            if habit is not None:
+                habit_names.append(f"{habit.name} (ID: {habit_id})")
+            else:
+                habit_names.append(f"ID {habit_id}")
 
-    counts = list(Statistics.statistics.values())
-    plt.bar(habit_names, counts, color="skyblue")
-    plt.xlabel("Habits")
-    plt.ylabel("Completion Count")
-    plt.title("Total Habit Completions")
-    # plt.xticks(habit_ids)  # Aseguramos que los IDs sean visibles en el eje x
-    plt.grid(axis="y")
-    # Guardar la imagen en un buffer
-    buf = io.BytesIO()
-    plt.savefig(buf, format="png")
-    plt.close()  # Cerramos la figura para liberar memoria
+        counts = list(Statistics.statistics.values())
+        ax.bar(habit_names, counts, color="skyblue")
+        ax.set_xlabel("Habits")
+        ax.set_ylabel("Completion Count")
+        ax.set_title("Total Habit Completions")
+        # plt.xticks(habit_ids)  # Aseguramos que los IDs sean visibles en el eje x
+        ax.grid(axis="y")
+        # Guardar la imagen en un buffer
+        buf = BytesIO()
+        fig.savefig(buf, format="png")
+    except Exception as e:
+        raise HabitsException(f"Error al generar la imagen: {str(e)}")
+    finally:
+        fig.clear()  # Cerramos la figura para liberar memoria
     buf.seek(0)
-    return buf.getvalue()
+    return buf

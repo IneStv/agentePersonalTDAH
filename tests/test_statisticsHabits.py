@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from io import BytesIO
 
 from sqlalchemy.orm import Session
 
@@ -110,7 +111,7 @@ def test_simple_statistics(db_session: Session):
 
     imageBinary = generateImageFromSimpleStatistics(response, db_session)
     assert imageBinary is not None
-    assert isinstance(imageBinary, bytes)
+    assert isinstance(imageBinary, BytesIO)
 
 
 def test_calculate_habit_statistics(db_session: Session):
@@ -180,4 +181,4 @@ def test_calculate_habit_statistics(db_session: Session):
 
     imageBinary = generateImageFromStatistics(response, db_session)
     assert imageBinary is not None
-    assert isinstance(imageBinary, bytes)
+    assert isinstance(imageBinary, BytesIO)

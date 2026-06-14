@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 import app.services.metricsService as metricsService
 import app.services.metricsStatisticsService as metricsStatisticsService
-from app.api.habits import Base64ImagePng, read_image
+from app.api.habits import Base64ImagePng
 from app.core.database import get_db
 from app.schemas import (
     MetricsCreate,
@@ -404,7 +404,7 @@ def get_image_simple_metric_statistics(
         image = metricsStatisticsService.generateImageFromSimpleMetricStatistics(
             request=stats, db=db
         )
-        with read_image(image) as image_file:
+        with image as image_file:
             for chunk in image_file:
                 yield chunk
     except metricsStatisticsService.MetricsException as e:

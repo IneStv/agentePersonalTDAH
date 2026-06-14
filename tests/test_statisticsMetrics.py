@@ -1,10 +1,10 @@
+import io
 from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
 from app.models import FrequencyEnum, Metrics, MetricsValue, PossibleMetricValue
 from app.schemas import MetricStatisticsRequest
-from app.services.habitsStatisticsService import generateImageFromSimpleStatistics
 from app.services.metricsStatisticsService import (
     calculateSimpleMetricStatistics,
     generateImageFromSimpleMetricStatistics,
@@ -70,5 +70,6 @@ def test_calculate_simple_metric_statistics(db_session: Session):
         2: [(4, 1), (5, 1)],
     }
 
-    image: bytes = generateImageFromSimpleMetricStatistics(response, db_session)
+    image: io.BytesIO = generateImageFromSimpleMetricStatistics(response, db_session)
     assert image is not None
+    assert isinstance(image, io.BytesIO)

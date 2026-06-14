@@ -1,7 +1,7 @@
 # app/services/metricsStatisticsService.py - Servicio para calcular estadísticas de métricas
-import io
+from io import BytesIO
 
-import matplotlib.pyplot as plt
+from matplotlib.figure import Figure
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.expression import func, select
 from sqlalchemy.sql.operators import and_
@@ -59,45 +59,50 @@ def calculateSimpleMetricStatistics(
 
 def generateImageFromSimpleMetricStatistics(
     request: MetricStatisticsSimpleResponse, db: Session
-) -> bytes:
+) -> BytesIO:
     """Genera una imagen a partir de las estadísticas simples de métricas."""
-    fig, ax = plt.subplots()
-    for metric_id, values in request.statistics.items():
-        x = [value_id for value_id, count in values]
-        y = [count for value_id, count in values]
-        # Obtenemos el nombre de los valores para esa métrica
-        value_names = (
-            db.query(PossibleMetricValue.name, PossibleMetricValue.id)
-            .filter(
-                and_(
-                    PossibleMetricValue.metric_id == metric_id,
-                    PossibleMetricValue.id.in_(x),
+    fig = Figure(figsize=(10, 6))
+    ax = fig.subplots()
+    try:
+        for metric_id, values in request.statistics.items():
+            x = [value_id for value_id, count in values]
+            y = [count for value_id, count in values]
+            # Obtenemos el nombre de los valores para esa métrica
+            value_names = (
+                db.query(PossibleMetricValue.name, PossibleMetricValue.id)
+                .filter(
+                    and_(
+                        PossibleMetricValue.metric_id == metric_id,
+                        PossibleMetricValue.id.in_(x),
+                    )
                 )
+                .all()
             )
-            .all()
+            metric_name = db.query(Metrics.name).filter(Metrics.id == metric_id).first()
+            if metric_name is not None:
+                metric_name = metric_name[0]
+            else:
+                metric_name = f"Métrica {metric_id}"
+            # Ordenamos los nombres de los valores en base a las value_id de X
+            # # Diccionario {value_id: name}
+            value_dict = {value_id: name for name, value_id in value_names}
+            # Nombres ordenados según x
+            ordered_names = [value_dict[value_id] for value_id in x]
+
+            ax.bar(ordered_names, y, label=metric_name)
+
+        ax.set_xlabel("Nombre del valor")
+        ax.set_ylabel("Cantidad")
+        ax.set_title(
+            f"Métricas desde {request.start_date.strftime('%Y-%m-%d')} hasta {request.end_date.strftime('%Y-%m-%d')}"
         )
-        metric_name = db.query(Metrics.name).filter(Metrics.id == metric_id).first()
-        if metric_name is not None:
-            metric_name = metric_name[0]
-        else:
-            metric_name = f"Métrica {metric_id}"
-        # Ordenamos los nombres de los valores en base a las value_id de X
-        # # Diccionario {value_id: name}
-        value_dict = {value_id: name for name, value_id in value_names}
-        # Nombres ordenados según x
-        ordered_names = [value_dict[value_id] for value_id in x]
-
-        ax.bar(ordered_names, y, label=metric_name)
-
-    ax.set_xlabel("Nombre del valor")
-    ax.set_ylabel("Cantidad")
-    ax.set_title(
-        f"Métricas desde {request.start_date.strftime('%Y-%m-%d')} hasta {request.end_date.strftime('%Y-%m-%d')}"
-    )
-    ax.legend()
-    # Guardamos la imagen en un buffer
-    buf = io.BytesIO()
-    plt.savefig(buf, format="png")
-    plt.close(fig)
+        ax.legend()
+        # Guardamos la imagen en un buffer
+        buf = BytesIO()
+        fig.savefig(buf, format="png")
+    except Exception as e:
+        raise MetricsException(f"Error al generar la imagen: {str(e)}")
+    finally:
+        fig.clear()
     buf.seek(0)
-    return buf.getvalue()
+    return buf

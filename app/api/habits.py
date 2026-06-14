@@ -33,10 +33,6 @@ class Base64ImagePng(StreamingResponse):
     media_type: str = "image/png"
 
 
-def read_image(binary_image) -> BytesIO:
-    return BytesIO(binary_image)
-
-
 # region Post
 
 
@@ -278,7 +274,7 @@ def get_image_habit_statistics_simple(
     except habitsStatisticsService.HabitsException as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     image = habitsStatisticsService.generateImageFromSimpleStatistics(stats, db)
-    with read_image(image) as image_file:
+    with image as image_file:
         for chunk in image_file:
             yield chunk
 
@@ -324,6 +320,6 @@ def get_image_habit_statistics_medium(
     except habitsStatisticsService.HabitsException as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     image = habitsStatisticsService.generateImageFromStatistics(stats, db)
-    with read_image(image) as image_file:
+    with image as image_file:
         for chunk in image_file:
             yield chunk
