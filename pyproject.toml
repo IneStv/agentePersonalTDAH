@@ -9,7 +9,7 @@ dependencies = [
     "fastapi[standard-no-fastapi-cloud-cli]>=0.136.3",
     "fastmcp>=3.4.2",
     "matplotlib>=3.10.9",
-    "psycopg2-binary>=2.9.12",
+    "psycopg[binary]>=3.3.4",
     "pydantic>=2.0.0",
     "pydantic-settings>=2.14.1",
     "python-dotenv>=1.2.2",
@@ -21,6 +21,7 @@ dependencies = [
 dev = [
     "pytest>=9.0.3",
     "pytest-cov>=7.1.0",
+    "requests>=2.34.2",
 ]
 [tool.fastapi]
 entrypoint = "app.main:true_app"

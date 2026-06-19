@@ -9,5 +9,5 @@ python-dotenv
 uvicorn[standard]>=0.32.0
 websockets>=13.0
 sqlalchemy
-psycopg2-binary
+psycopg-binary
 matplotlib
