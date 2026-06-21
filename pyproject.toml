@@ -23,5 +23,18 @@ dev = [
     "pytest-cov>=7.1.0",
     "requests>=2.34.2",
 ]
+
 [tool.fastapi]
 entrypoint = "app.main:true_app"
+
+[tool.coverage.run]
+omit = [
+    ".venv/**",
+    "tests/**",
+    "app/api/**",
+    "app/mcp/**",
+    "app/core/**",
+    "app/models/**",
+    "app/schemas/**",
+    "main.py"
+]

@@ -2,8 +2,10 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastmcp import FastMCP
 
+import app.models as models
 from app.api.app import app as fastapi_app
 from app.core.config import settings
+from app.core.database import Base, engine
 from app.initial import initialize_database
 from app.mcp.app import registerExtras
 
@@ -29,7 +31,7 @@ print(
     f"📊 Base de datos: {settings.POSTGRES_SERVER}:{settings.POSTGRES_PORT}/{settings.POSTGRES_DB}"
 )
 print("Inicializando base de datos...")
-initialize_database()
+initialize_database(Base, engine)
 print("✅ Base de datos inicializada con tablas y datos por defecto")
 # Si es settings.APP_HOST es 0.0.0.0 mostrar localhost
 if settings.APP_HOST == "0.0.0.0":

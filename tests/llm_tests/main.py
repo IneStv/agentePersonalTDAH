@@ -1,74 +1,36 @@
 import sys
-from dataclasses import dataclass, field
 from os import environ, path
 from time import time
-
-from dotenv import load_dotenv
-
-from app.core.database import Base, engine, get_db
-from app.initial import initialize_database
 
 # Ensure project root is on sys.path so `app` package is importable in tests
 sys.path.insert(0, path.abspath(path.join(path.dirname(__file__), "../..")))
 
 from airunner.airunner import AirunnerFactory
 from tests.llm_tests.questions import TESTS
+from tests.llm_tests.utils import (
+    POSTGRES_DB,
+    POSTGRES_PORT,
+    POSTGRES_SERVER,
+    LLMTestResult,
+    count_tool_usage,
+    get_db,
+    modelResult,
+    resetDataBase,
+)
 
 # Cargamos el .env
-load_dotenv()
+
 TOKEN = environ["LM_API_TOKEN"]
 URL = environ["LM_API_URL"]
 INITIAL_PROMPT = """
     <IMPORTANTE>Usa getTodayDate para obtener la fecha actual
     Eres el secretario profesional del usuario mantienes sus eventos contesta en español
     y usa siempre herramientas para obtener datos o información. Si algo no existe entonces di que no existe.
-    Si no conoces una id buscala usando el nombre<IMPORTANTE>
+    Si no conoces una id buscala usando el nombre. Debes realizar las acciones al momento<IMPORTANTE>
     """
 MCP = "mcp/agente-personal"
 MAX_TOKENS = 32000
 API_TYPE = "lmstudio"
-
-
-# Almacena datos de un test especifico con un modelo especifico
-@dataclass
-class LLMTestResult:
-    time: float = 0  # Tiempo que ha tardado en responder
-    precision: int = 0  # Precision de la respuesta, de 0 a 100
-    calidad: int = 0  # Calidad de la respuesta, de 0 a 100
-    formato: int = 0  # Formato de la respuesta, de 0 a 100
-    error: str | None = None  # Error si lo hay
-
-    def toString(self) -> str:
-        return (
-            str(self.time)
-            + ","
-            + str(self.precision)
-            + ","
-            + str(self.calidad)
-            + ","
-            + str(self.formato)
-        )
-
-
-@dataclass
-class modelResult:
-    model: str = ""  # Nombre del modelo
-    tests: dict[int, LLMTestResult] = field(
-        default_factory=dict
-    )  # Diccionario de testId a LLMTestResult
-
-    def toString(self) -> str:
-        result = "Modelo: " + self.model + "\n"
-        for testId, testResult in self.tests.items():
-            result += "Test " + str(testId) + ": " + testResult.toString() + "\n"
-        return result
-
-
-def restDataBase():
-    """Reinicia la base de datos"""
-    Base.metadata.drop_all(bind=engine)
-    initialize_database()
-
 
 lmstudio = AirunnerFactory(
     api_type=API_TYPE, url=URL, api_key=TOKEN
@@ -86,15 +48,17 @@ print("URL: " + URL)
 print("MCP: " + MCP)
 print("Max tokens:" + str(MAX_TOKENS))
 print("Initial prompt: " + INITIAL_PROMPT)
+print(f"BBDD: postgresql+psycopg://{POSTGRES_SERVER}:{POSTGRES_PORT}/{POSTGRES_DB}")
 print("___________________________________")
 print("Modelos a testear: ")
 for modelName in models:
     print(modelName)
-
 for modelName in models:
+    print("___________________________________")
+    print("Test del modelo " + modelName)
     print("Reiniciando Base de datos...")
     try:
-        restDataBase()
+        resetDataBase()
     except Exception as e:
         print("Error al reiniciar la base de datos: " + str(e))
         continue
@@ -103,6 +67,7 @@ for modelName in models:
     modelResultVar: modelResult = modelResult(model=modelName, tests={})
     if lmstudio.load_model(modelName):
         print("Se ha cargado el modelo " + modelName)
+        db = get_db()
         for test in TESTS:
             print("Preguntando test " + str(test["id"]))
             # Medimos el tiempo
@@ -114,9 +79,13 @@ for modelName in models:
                 print("Error al preguntar: " + str(e))
                 break
             print(modelName + " ha respondido:")
-            print(result)
+            message = result["output"][-1]["content"]
+            tool_usage: dict[str, int] = count_tool_usage(result)
+            print(message)
             try:
-                (precision, calidad, formato) = test["func"](result.strip(), get_db)
+                precision, calidad, formato = test["func"](
+                    message.strip(), tool_usage, db
+                )
                 testResult = LLMTestResult(
                     time=end - start,
                     precision=precision,
@@ -126,6 +95,7 @@ for modelName in models:
                 modelResultVar.tests[test["id"]] = testResult
             except Exception as e:
                 print("Error al evaluar la respuesta: " + str(e))
+        db.close()
         allResults[modelName] = modelResultVar
     else:
         print("No se ha podido cargar el modelo " + modelName)

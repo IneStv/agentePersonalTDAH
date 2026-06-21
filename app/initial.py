@@ -1,10 +1,9 @@
 import app.models as models
-from app.core.database import Base, engine
 from app.services.eventRepetitionService import createAllRepetitions
 from app.services.taskListService import createSpecialTaskLists
 
 
-def initialize_database():
+def initialize_database(Base, engine):
     """Función para inicializar la base de datos (crear tablas) y datos por defecto"""
     Base.metadata.create_all(bind=engine)
     # Insertar datos por defecto si no existen, (ya que se pueden modificar se deberia en el futuro una tabla de configuración)

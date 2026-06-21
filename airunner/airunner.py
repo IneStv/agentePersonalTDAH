@@ -86,8 +86,9 @@ class AirunnerLmStudio(Airunner):
 
         payload = {
             "model": self.model_name,
-            "input": self.initial_prompt + prompt,
+            "input": prompt,
             "context_length": self.max_tokens,
+            "system_prompt": self.initial_prompt,
         }
 
         # Añadir MCP si existen
@@ -106,13 +107,7 @@ class AirunnerLmStudio(Airunner):
         if response.status_code != 200:
             raise RuntimeError(f"Error LM Studio API: {response.text}")
 
-        data = response.json()
-
-        # extraer mensaje final
-        try:
-            return data["output"][-1]["content"]
-        except Exception:
-            return str(data)
+        return response.json()
 
 
 def AirunnerFactory(
