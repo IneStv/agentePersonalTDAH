@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, time
 
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
@@ -76,10 +76,11 @@ def getTodayEvents(today: datetime, db: Session) -> list[EventResponse]:
 
     events = []
     # Obtener todas las repeticiones sencillas
+    end_of_day = datetime.combine(today.date(), time.max)
     base_query = (
         db.query(Event)
         .filter(Event.repetition_id.is_not(None))
-        .filter(Event.start_time <= today)
+        .filter(Event.start_time <= end_of_day)
         .filter((Event.end_time.is_(None)) | (Event.end_time >= today))
     )
 

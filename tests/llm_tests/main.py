@@ -26,8 +26,8 @@ INITIAL_PROMPT = """
     <IMPORTANTE>Usa getTodayDate para obtener la fecha actual
     Eres el secretario profesional del usuario mantienes sus eventos contesta en español
     y usa siempre herramientas para obtener datos o información. Si algo no existe entonces di que no existe.
-    Si no conoces una id buscala usando el nombre. Debes realizar las acciones al momento<IMPORTANTE>
-    """
+    Si no conoces una id buscala usando el nombre. Debes realizar las acciones al momento, sin pedir datos adicionales<IMPORTANTE>
+    """  # Ya que es un test, intentamos forzar a que no pregunte nada y simplemente responda
 MCP = "mcp/agente-personal"
 MAX_TOKENS = 32000
 API_TYPE = "lmstudio"
@@ -70,10 +70,11 @@ for modelName in models:
         db = get_db()
         for test in TESTS:
             print("Preguntando test " + str(test["id"]))
+            print("Pregunta: " + test["func"].__doc__)
             # Medimos el tiempo
             try:
                 start = time()
-                result = lmstudio.respond(test["question"])
+                result = lmstudio.respond(test["func"].__doc__)
                 end = time()
             except Exception as e:
                 print("Error al preguntar: " + str(e))
@@ -82,6 +83,7 @@ for modelName in models:
             message = result["output"][-1]["content"]
             tool_usage: dict[str, int] = count_tool_usage(result)
             print(message)
+            print("Tool usage: " + str(tool_usage))
             try:
                 precision, calidad, formato = test["func"](
                     message.strip(), tool_usage, db
@@ -97,6 +99,7 @@ for modelName in models:
                 print("Error al evaluar la respuesta: " + str(e))
         db.close()
         allResults[modelName] = modelResultVar
+        lmstudio.unload_model(modelName)
     else:
         print("No se ha podido cargar el modelo " + modelName)
 

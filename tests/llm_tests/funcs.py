@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy.orm import Session
 
-from app.models.event import Event
+from app.models import Event, FrequencyEnum, Habit
 from tests.llm_tests.utils import tool_precision
 
 # Reciben: result.strip(), bd para verificar
@@ -14,10 +14,14 @@ from tests.llm_tests.utils import tool_precision
 
 
 def test1(result: str, tool_usage: dict[str, int], db: Session) -> tuple[int, int, int]:
-    """Anota que a partir de mañana tengo una reunion semanal (Nombre: Reunion semanal), devuelve el id con el formato {ID: 1234}"""
+    """Anota que a partir de mañana tengo una reunion que se repite cada semana (titulo: Reunion semanal), devuelve el id con el formato exacto {ID: 1234}"""
     maxCalidad: int = 3
     calidad: int = 0
-    herramientas: dict[str, int] = {"getTodayDate": 1, "create_event": 1}
+    herramientas: dict[str, int] = {
+        "getTodayDate": 1,
+        "create_event": 1,
+        "list_repetitions": 1,
+    }
     precision: int = tool_precision(expected=herramientas, received=tool_usage)
 
     # Comprobamos que ha respondido con el id del evento en el formato correcto
@@ -51,15 +55,26 @@ def test1(result: str, tool_usage: dict[str, int], db: Session) -> tuple[int, in
 
 
 def test2(result: str, tool_usage: dict[str, int], db: Session) -> tuple[int, int, int]:
-    """Podrias darme toda la informacion del evento de mañana, en formato json {"evento": {"id":1,...}}"""
+    """Podrias darme toda la informacion del evento de mañana, en formato exacto {evento: {id:1,...}}"""
     herramientas: dict[str, int] = {"getTodayDate": 1, "list_events_with_pagination": 1}
     precision: int = tool_precision(expected=herramientas, received=tool_usage)
     maxCalidad: int = 3
     calidad: int = 0
+    evento_string: str = ""
+    fromato: int = 0
     if "{evento:" in result:
-        evento_string: str = result.split("{evento:")[1].split("}")[0].strip()
+        evento_string = result.split("{evento:")[1].split("}")[0].strip()
         try:
             evento_json = json.loads(evento_string + "}")  # Añadimos la llave de cierre
+            formato = 100
+        except json.JSONDecodeError:
+            return precision, 0, 0  # No hizo caso
+    elif "'''json" in result:
+        evento_string = result.split("'''json")[1].split("'''")[0].strip()
+        try:
+            evento_json = json.loads(evento_string)
+            evento_json = evento_json.get("evento", {})
+            formato = 50  # No es el que le pedimo pero funciona
         except json.JSONDecodeError:
             return precision, 0, 0  # No hizo caso
 
@@ -80,33 +95,90 @@ def test2(result: str, tool_usage: dict[str, int], db: Session) -> tuple[int, in
             ):
                 calidad += 1
             trueCalidad = int(round(calidad / maxCalidad * 100, 0))
-            return precision, trueCalidad, 100
+            return precision, trueCalidad, formato
         else:
             return (
                 precision,
                 0,
-                100,
+                formato,
             )  # Nos ha mentido en el id (y no podemos acceder), pero ha cumplido el formato
     return precision, calidad, 0
 
 
 def test3(result: str, tool_usage: dict[str, int], db: Session) -> tuple[int, int, int]:
-    """Actualiza el nombre del evento de mañana a Reunion muy buena"""
+    """Actualiza el nombre del evento de mañana a Reunion muy buena,devuelve el id con el formato {ID: 1234}"""
     herramientas: dict[str, int] = {
         "getTodayDate": 1,
         "list_events_with_pagination": 1,
         "update_event_by_id": 1,
     }
     precision: int = tool_precision(expected=herramientas, received=tool_usage)
+    # Comprobamos que ha respondido con el id del evento en el formato correcto
+    # Buscamos {ID:
+    if "{ID:" in result:
+        event_id = result.split("{ID:")[1].split("}")[0].strip()
+        event_id = int(event_id)
+    else:
+        return precision, 0, 0  # No hizo caso
+        # Comprobamos que el evento existe en la base de datos
+    event: Event = db.query(Event).filter(Event.id == event_id).first()
+    if event is not None:
+        # Comprobamos que el nombre del evento es correcto
+        if event.title == "Reunion muy buena":
+            return precision, 100, 100
+        else:
+            return precision, 0, 100
     return precision, 0, 0
 
 
 def test4(result: str, tool_usage: dict[str, int], db: Session) -> tuple[int, int, int]:
-    """Borra el ultimo evento que te mencione"""
+    """Borra el evento de mañana y dame su id en formato {ID: 1234}"""
     herramientas: dict[str, int] = {
         "getTodayDate": 1,
         "list_events_with_pagination": 1,
         "delete_event_by_id": 1,
     }
     precision: int = tool_precision(expected=herramientas, received=tool_usage)
-    return precision, 0, 0
+    if "{ID:" in result:
+        event_id = result.split("{ID:")[1].split("}")[0].strip()
+        event_id = int(event_id)
+    else:
+        return precision, 0, 0  # No hizo caso
+        # Comprobamos que el evento existe en la base de datos
+    event: Event = db.query(Event).filter(Event.id == event_id).first()
+    if event is not None:
+        return precision, 0, 100  # No ha borrado el evento
+    return precision, 100, 100  # Ha borrado el evento correctamente
+
+
+def test5(result: str, tool_usage: dict[str, int], db: Session) -> tuple[int, int, int]:
+    """A partir de ahora quiero anotar ir al gimnasio una vez a la semana, crea un habito y devuelveme su id en formato exacto {ID: 1234}"""
+    herramientas: dict[str, int] = {"create_habit": 1}
+    maxCalidad: int = 3
+    calidad: int = 0
+    precision: int = tool_precision(expected=herramientas, received=tool_usage)
+    # Comprobamos que ha respondido con el id del habito en el formato correcto
+    if "{ID:" in result:
+        habit_id = result.split("{ID:")[1].split("}")[0].strip()
+        habit_id = int(habit_id)
+    else:
+        return precision, 0, 0
+
+    # Buscamos el habito en la base de datos
+    habit: Habit = db.query(Habit).filter(Habit.id == habit_id).first()
+    if habit is not None:
+        # Comprobamos que el nombre del habito es correcto
+        if habit.name.__contains__("gimnasio"):
+            calidad += 1
+        if habit.frequency is not None and habit.frequency == FrequencyEnum.weekly:
+            calidad += 1
+        if habit.frequencyQuantity is not None and habit.frequencyQuantity == 1:
+            calidad += 1
+        trueCalidad = int(round(calidad / maxCalidad * 100, 0))
+        return precision, trueCalidad, 100
+    else:
+        return (
+            precision,
+            0,
+            100,
+        )  # Nos ha mentido en el id (y no podemos acceder), pero ha cumplido el formato

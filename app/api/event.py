@@ -31,7 +31,7 @@ def create_event(
     Crea un nuevo evento, los subtipos, estados y repeticiones deben existir previamente, debe tener fecha de inicio.
     El formato de la fecha debe ser ISO 8601, por ejemplo: "2024-01-01T10:00:00Z"
     Representa un suceso con inicio y final definido que se quiere registrar en el calendario
-    Repeticion del evento indica si el evento se repite en el tiempo
+    Repeticion del evento indica si el evento se repite en el tiempo, para que deje de repetirse se debe marcar la fecha de fin
     Unicamente los eventos de tipo 0 (tarea) pueden tener una lista de tareas asociada
     """
     db_event = eventService.createEvent(

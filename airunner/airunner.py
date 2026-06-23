@@ -35,6 +35,10 @@ class Airunner(ABC):
         pass
 
     @abstractmethod
+    def unload_model(self, model_name: str) -> bool:
+        pass
+
+    @abstractmethod
     def respond(self, prompt: str) -> Any:
         pass
 
@@ -53,15 +57,55 @@ class AirunnerLmStudio(Airunner):
     def __init__(
         self,
         model_name: str | None = None,
-        url: str | None = "http://localhost:1234/api/v1/chat",
+        url: str | None = "http://localhost:1234/api/v1/",
         api_key: str | None = None,
     ):
         super().__init__(model_name, url, api_key)
         self.mcp_servers: List[str] = []
 
+    def unload_model(self, model_name: str) -> bool:
+        payload = {"instance_id": model_name}
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}" if self.api_key else "",
+        }
+        if self.url is None:
+            raise ValueError("URL no configurada.")
+        response = requests.post(
+            self.url + "models/unload", json=payload, headers=headers
+        )
+        if response.status_code != 200:
+            return False
+        if self.model_name == model_name:
+            self.model_name = None
+        return True
+
     def load_model(self, model_name: str) -> bool:
-        # En LM Studio API no "cargas" el modelo aquí,
-        # solo lo especificas en cada request
+        if self.model_name == model_name:
+            return True  # El modelo ya está cargado
+        if self.model_name is not None:
+            unloaded = self.unload_model(self.model_name)
+            if not unloaded:
+                return False
+
+        payload = {
+            "model": model_name,
+            "context_length": self.max_tokens,
+            "flash_attention": True,
+            "echo_load_config": True,
+        }
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {self.api_key}" if self.api_key else "",
+        }
+        if self.url is None:
+            raise ValueError("URL no configurada.")
+
+        response = requests.post(
+            self.url + "models/load", json=payload, headers=headers
+        )
+        if response.status_code != 200:
+            return False
         self.model_name = model_name
         return True
 
@@ -102,7 +146,7 @@ class AirunnerLmStudio(Airunner):
         if self.api_key:
             headers["Authorization"] = f"Bearer {self.api_key}"
 
-        response = requests.post(self.url, json=payload, headers=headers)
+        response = requests.post(self.url + "chat", json=payload, headers=headers)
 
         if response.status_code != 200:
             raise RuntimeError(f"Error LM Studio API: {response.text}")
