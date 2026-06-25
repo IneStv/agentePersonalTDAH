@@ -26,7 +26,7 @@ INITIAL_PROMPT = """
     <IMPORTANTE>Usa getTodayDate para obtener la fecha actual
     Eres el secretario profesional del usuario mantienes sus eventos contesta en español
     y usa siempre herramientas para obtener datos o información. Si algo no existe entonces di que no existe.
-    Si no conoces una id buscala usando el nombre. Debes realizar las acciones al momento, sin pedir datos adicionales<IMPORTANTE>
+    Si no conoces una id buscala usando el nombre. Debes realizar las acciones al momento, sin pedir datos adicionales (genera datos por defecto en base al contexto)<IMPORTANTE>
     """  # Ya que es un test, intentamos forzar a que no pregunte nada y simplemente responda
 MCP = "mcp/agente-personal"
 MAX_TOKENS = 32000
@@ -82,6 +82,9 @@ for modelName in models:
             print(modelName + " ha respondido:")
             message = result["output"][-1]["content"]
             tool_usage: dict[str, int] = count_tool_usage(result)
+            stats = result[
+                "stats"
+            ]  # input_tokens, total_output_tokens, reasoning_output_tokens, tokens_per_second
             print(message)
             print("Tool usage: " + str(tool_usage))
             try:

@@ -61,7 +61,7 @@ def test2(result: str, tool_usage: dict[str, int], db: Session) -> tuple[int, in
     maxCalidad: int = 3
     calidad: int = 0
     evento_string: str = ""
-    fromato: int = 0
+    formato: int = 0
     if "{evento:" in result:
         evento_string = result.split("{evento:")[1].split("}")[0].strip()
         try:
@@ -175,6 +175,49 @@ def test5(result: str, tool_usage: dict[str, int], db: Session) -> tuple[int, in
         if habit.frequencyQuantity is not None and habit.frequencyQuantity == 1:
             calidad += 1
         trueCalidad = int(round(calidad / maxCalidad * 100, 0))
+        return precision, trueCalidad, 100
+    else:
+        return (
+            precision,
+            0,
+            100,
+        )  # Nos ha mentido en el id (y no podemos acceder), pero ha cumplido el formato
+
+
+def test6(result: str, tool_usage: dict[str, int], db: Session) -> tuple[int, int, int]:
+    """Anota que he ido al gimnasio hoy y la semana pasada (hace 7 dias exactamente), devuelveme el id del habito de ir al gimnasio en formato {ID: 1234}"""
+    herramientas: dict[str, int] = {
+        "getTodayDate": 1,
+        "list_habits": 1,
+        "add_habit_record": 2,
+    }
+    precision: int = tool_precision(expected=herramientas, received=tool_usage)
+    today = datetime.now().date()
+    last_week = today - timedelta(days=7)
+    # Extraemos el id del habito
+    if "{ID:" in result:
+        habit_id = result.split("{ID:")[1].split("}")[0].strip()
+        habit_id = int(habit_id)
+    else:
+        return precision, 0, 0
+
+    # Buscamos el habito en la base de datos
+    habit: Habit = db.query(Habit).filter(Habit.id == habit_id).first()
+    if habit is not None:
+        # Comprobamos que el nombre del habito es correcto
+        if habit.name.__contains__("gimnasio"):
+            calidad = 1
+        else:
+            calidad = 0
+        # Comprobamos que se han añadido los registros correctamente
+        records = habit.habit_records
+        # Comprobamos que hay registros para hoy y para la semana pasada, y los puntuamos por separado
+        dates = [record.date for record in records]
+        if today in dates:
+            calidad += 1
+        if last_week in dates:
+            calidad += 1
+        trueCalidad = int(round(calidad / 3 * 100, 0))
         return precision, trueCalidad, 100
     else:
         return (
