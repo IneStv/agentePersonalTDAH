@@ -14,7 +14,7 @@ API personal con integración de MCP (Model Context Protocol) y base de datos Po
 
 2. **Iniciar servicios:**
    ```bash
-   docker-compose up -d
+   docker-compose up --build -d
    ```
 
 3. **Verificar que funciona:**
@@ -34,8 +34,32 @@ API personal con integración de MCP (Model Context Protocol) y base de datos Po
 
 6. **Ejectura tests:**
    ```bash
-   docker run --rm agentepersonal-app pytest
+   docker run --rm agentepersonal-app uv run pytest -v;
    ```
+7. **Ejecutar Tests de cobertura:**
+  ```bash
+  uv run pytest -v --cov=$(pwd) --cov-report html; xdg-open htmlcov/index.html
+  ```
+
+8. **Despliegue en produccion**
+  NO realizar sin cambios mayores, ya que no hay seguridad alguna implementada.
+
+# Lm studio
+Descargar LmStudio de la web oficial [aquí](https://lmstudio.ai/download)  
+Descargar uno de los LLMs recomendados por ejemplo `qwen/qwen3.5-9b`,  
+se debe configurar con mas de 8000 tokens de contexto.  
+Configurar el mcp.json de la siguiente manera:
+```json
+{
+  "mcpServers": {
+    "agentePersonal": {
+      "url": "http://127.0.0.1:8000/mcp"
+    }
+  }
+}
+```
+esto permitira al llm acceder al mcp
+  
 ### Con Docker (Manual - No recomendado)
 
 ```bash
@@ -48,7 +72,6 @@ docker run --name miAgente -p 8000:8000 --env-file .env agente-personal
 
 ## 📚 Documentación
 
-- **[DATABASE_SETUP.md](DATABASE_SETUP.md)** - Guía completa de configuración de base de datos y variables de entorno
 - API Docs: `http://localhost:8000/docs` (cuando la app esté corriendo)
 - MCP Endpoint: `http://localhost:8000/mcp/`
 
@@ -72,26 +95,13 @@ agentePersonal/
 
 ## 🔧 Desarrollo
 
-### Configurar entorno local
+### Configurar entorno local usando uv
 
 ```bash
-# Crear entorno virtual
-python -m venv .venv
-
-# Activar entorno virtual
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# Windows CMD:
-.venv\Scripts\activate.bat
-# Linux/Mac:
-source .venv/bin/activate
-
-# Instalar dependencias
-pip install -r requeriments.txt
-
-# Configurar .env para desarrollo local
-cp .env.example .env
-# Editar .env y cambiar POSTGRES_SERVER=localhost
+# Descargar dependencias
+uv sync --frozen --no-cache
+# Ejecutar, para esto hay que configurar el acceso a la base de datos
+fastapi dev --entrypoint app.main:true_app --port 8000 --host localhost
 ```
 
 ### Ejecutar en desarrollo
@@ -113,12 +123,6 @@ alembic upgrade head
 alembic history
 ```
 
-## 🧪 Tests
-
-```bash
-pytest
-```
-
 ## 🌐 Endpoints Principales
 
 - `GET /api/` - Información de la API
@@ -133,7 +137,7 @@ Ver [.env.example](.env.example) para la lista completa de variables disponibles
 **Variables principales:**
 - `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` - Configuración de PostgreSQL
 - `APP_PORT` - Puerto de la aplicación (default: 8000)
-- `SECRET_KEY` - Clave secreta para JWT (¡cámbiala en producción!)
+- `SECRET_KEY` - Clave secreta para JWT (Preparacion a futuro)
 
 ## 🔐 Seguridad
 
@@ -151,14 +155,3 @@ Ver [.env.example](.env.example) para la lista completa de variables disponibles
 - **Alembic** - Migraciones de base de datos
 - **Docker** - Containerización
 - **Uvicorn** - Servidor ASGI
-
-## 🤝 Contribuir
-
-1. Crea una rama: `git checkout -b feature/nueva-funcionalidad`
-2. Haz commit: `git commit -am 'Añadir nueva funcionalidad'`
-3. Push: `git push origin feature/nueva-funcionalidad`
-4. Crea un Pull Request
-
-## 📄 Licencia
-
-[Añadir licencia]
