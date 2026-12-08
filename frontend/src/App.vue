@@ -1,85 +1,134 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
+import { CalendarDays, List, ChartNoAxesColumnIncreasing, Settings, MessageCircle,} from 'lucide-vue-next'
+
+// Definición de los enlaces de navegación del menú lateral
+const links = [
+  { to: '/', label: 'Calendario', icon: CalendarDays },
+  { to: '/tareas', label: 'Tareas', icon: List },
+  { to: '/estadisticas', label: 'Estadísticas', icon: ChartNoAxesColumnIncreasing },
+  { to: '/ajustes', label: 'Ajustes', icon: Settings },
+]
 </script>
 
-<template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
+#CONTENIDO-------------------------------------------------------------------------------
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
+<template>
+  <div class="app-layout">
+    <header class="sidebar">
+      <img alt="Logo" class="logo" src="./assets/logo_TFG.png" />
 
       <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
-      </nav>
-    </div>
-  </header>
+        <RouterLink
+          v-for="item in links"
+          :key="item.label"
+          :to="item.to"
+          class="nav-link"
+        >
+          <component :is="item.icon" class="nav-icon" aria-hidden="true" />
+          <span>{{ item.label }}</span>
+        </RouterLink>
 
-  <RouterView />
+        <RouterLink to="/asistente" class="nav-link assistant">
+          <MessageCircle class="nav-icon" aria-hidden="true" />
+          <span>Asistente</span>
+        </RouterLink>
+      </nav>
+    </header>
+
+    <main class="page-content">
+      <RouterView />
+    </main>
+  </div>
 </template>
 
+#ESTILO-------------------------------------------------------------------------------
+
 <style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
+.app-layout {
+  display: flex;
+  height: 100vh;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.sidebar {
+  display: flex;
+  flex: 0 0 100px;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  min-height: 0;
+  padding: 12px 8px;
+  background: var(--color-verde-oscuro);
 }
 
 .logo {
   display: block;
-  margin: 0 auto 2rem;
+  width: 94px;
+  height: 94px;
+  margin-bottom: 28px;
+  object-fit: contain;
+  border-radius: 12px;
 }
 
 nav {
   width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
 }
 
-nav a.router-link-exact-active {
-  color: var(--color-text);
+.nav-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  color: var(--color-blanco);
+  font-size: 13px;
+  text-decoration: none;
 }
 
-nav a.router-link-exact-active:hover {
+.nav-link:hover,
+.nav-link.router-link-exact-active:hover {
   background-color: transparent;
 }
 
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
+.nav-icon {
+  width: 45px;
+  height: 45px;
+  padding: 10px;
+  border-radius: 14px;
+  color: var(--color-blanco);
+  background: var(--color-verde-principal);
 }
 
-nav a:first-of-type {
-  border: 0;
+.nav-link.router-link-exact-active .nav-icon {
+  color: var(--color-verde-oscuro);
+  background: var(--color-verde-claro);
+}
+
+.assistant {
+  margin-top: 24px;
+}
+
+.page-content {
+  flex: 1;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 24px;
+  overflow-y: auto;
 }
 
 @media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
-
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
+  .page-content {
+    padding: 32px;
   }
 }
 </style>

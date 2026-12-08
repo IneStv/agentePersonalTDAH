@@ -1,24 +1,24 @@
 /* color palette from <https://github.com/vuejs/theme> */
 :root {
-  --vt-c-white: #ffffff;
-  --vt-c-white-soft: #f8f8f8;
-  --vt-c-white-mute: #f2f2f2;
+  /* Colores corporativos */
+  --color-verde-principal: #718C78;
+  --color-verde-oscuro:#394A40;
+  --color-verde-claro:#DCE6D9;
 
-  --vt-c-black: #181818;
-  --vt-c-black-soft: #222222;
-  --vt-c-black-mute: #282828;
+  --color-blaco-roto:#F5F2E9;
+  --color-blanco:#FFFFFF;
 
-  --vt-c-indigo: #2c3e50;
+  --color-marron-oscuro:#6B5A45;
+  --color-marron-claro: rgba(107, 90, 69, 0.74); /*Este lo pongo saí ya que tiene transparencia */
 
-  --vt-c-divider-light-1: rgba(60, 60, 60, 0.29);
-  --vt-c-divider-light-2: rgba(60, 60, 60, 0.12);
-  --vt-c-divider-dark-1: rgba(84, 84, 84, 0.65);
-  --vt-c-divider-dark-2: rgba(84, 84, 84, 0.48);
+  --color-rojo-oscuro:#BC806B;
+  --color-rojo-claro:#F0E1D7;
 
-  --vt-c-text-light-1: var(--vt-c-indigo);
-  --vt-c-text-light-2: rgba(60, 60, 60, 0.66);
-  --vt-c-text-dark-1: var(--vt-c-white);
-  --vt-c-text-dark-2: rgba(235, 235, 235, 0.64);
+  --color-amarillo:#E9E1CE;
+
+  --color-morado:#C4BBD0;
+
+  --color-azul:#DCE4EA;
 }
 
 /* semantic color variables for this project */
