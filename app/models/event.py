@@ -5,7 +5,15 @@ Modelos de eventos/tareas, incluyendo tipos de eventos, estados y repeticiones.
 import enum
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -51,6 +59,12 @@ class Event(Base):
     __tablename__ = "events"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", name="fk_events_user_id_users"),
+        nullable=True,
+        index=True,
+    )
+    user: Mapped["User | None"] = relationship("User", back_populates="events")
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     start_time: Mapped[datetime | None] = mapped_column(
@@ -191,6 +205,12 @@ class Metrics(Base):
     __tablename__ = "metrics"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", name="fk_metrics_user_id_users"),
+        nullable=True,
+        index=True,
+    )
+    user: Mapped["User | None"] = relationship("User", back_populates="metrics")
     name: Mapped[str] = mapped_column(String(50), nullable=False)
     frequency: Mapped["FrequencyEnum"] = mapped_column(
         SqlEnum(FrequencyEnum), nullable=False, default=FrequencyEnum.daily
@@ -277,8 +297,17 @@ class Habit(Base):
     """Modelo de hábito para definir hábitos a seguir"""
 
     __tablename__ = "habits"
+    __table_args__ = (
+        UniqueConstraint("user_id", "order", name="uq_habits_user_order"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", name="fk_habits_user_id_users"),
+        nullable=True,
+        index=True,
+    )
+    user: Mapped["User | None"] = relationship("User", back_populates="habits")
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
@@ -296,7 +325,7 @@ class Habit(Base):
     )  # Emoji o cadena asociada al hábito para su presentación visual
 
     order: Mapped[int] = mapped_column(
-        Integer, nullable=False, unique=True
+        Integer, nullable=False
     )  # Campo para ordenar los hábitos en la presentación
 
     booleanMetric: Mapped[bool] = mapped_column(

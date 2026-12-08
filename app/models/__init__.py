@@ -19,6 +19,7 @@ from app.models.event import (
     Repetition,
     TaskList,
 )
+from app.models.user import User, UserSession
 
 __all__ = [
     "Event",
@@ -33,4 +34,6 @@ __all__ = [
     "HabitRecord",
     "FrequencyEnum",
     "PresentationEnum",
+    "User",
+    "UserSession",
 ]
