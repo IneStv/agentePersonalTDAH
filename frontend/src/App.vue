@@ -1,13 +1,13 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
-import { CalendarDays, List, ChartNoAxesColumnIncreasing, Settings, MessageCircle,} from 'lucide-vue-next'
+import { CalendarDays, List, ChartNoAxesColumnIncreasing, Settings, MessageCircle, LogOut } from 'lucide-vue-next'
 
 // Definición de los enlaces de navegación del menú lateral
 const links = [
-  { to: '/', label: 'Calendario', icon: CalendarDays },
-  { to: '/tareas', label: 'Tareas', icon: List },
-  { to: '/estadisticas', label: 'Estadísticas', icon: ChartNoAxesColumnIncreasing },
-  { to: '/ajustes', label: 'Ajustes', icon: Settings },
+  { id: 'calendario', to: '/', label: 'Calendario', icon: CalendarDays },
+  { id: 'tareas', to: '/tareas', label: 'Tareas', icon: List },
+  { id: 'estadisticas', to: '/estadisticas', label: 'Estadísticas', icon: ChartNoAxesColumnIncreasing },
+  { id: 'ajustes', to: '/ajustes', label: 'Ajustes', icon: Settings },
 ]
 </script>
 
@@ -22,6 +22,7 @@ const links = [
         <RouterLink
           v-for="item in links"
           :key="item.label"
+          :id="`nav-${item.id}`"
           :to="item.to"
           class="nav-link"
         >
@@ -29,9 +30,14 @@ const links = [
           <span>{{ item.label }}</span>
         </RouterLink>
 
-        <RouterLink to="/asistente" class="nav-link assistant">
+        <RouterLink id="nav-asistente" to="/asistente" class="nav-link assistant">
           <MessageCircle class="nav-icon" aria-hidden="true" />
           <span>Asistente</span>
+        </RouterLink>
+
+        <RouterLink id="nav-logout" to="/" class="nav-link assistant">
+          <LogOut class="nav-icon" aria-hidden="true" />
+          <span>Salir</span>
         </RouterLink>
       </nav>
     </header>
@@ -71,6 +77,7 @@ const links = [
   margin-bottom: 28px;
   object-fit: contain;
   border-radius: 12px;
+  margin-top: 20px;
 }
 
 nav {
@@ -78,7 +85,8 @@ nav {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 22px;
+  padding-top: 30px;
 }
 
 .nav-link {
@@ -108,13 +116,37 @@ nav {
   background: var(--color-verde-principal);
 }
 
-.nav-link.router-link-exact-active .nav-icon {
-  color: var(--color-verde-oscuro);
+#nav-calendario.router-link-exact-active .nav-icon {
   background: var(--color-verde-claro);
+  color: var(--color-verde-oscuro);
+}
+
+#nav-tareas.router-link-exact-active .nav-icon {
+  background: var(--color-amarillo);
+  color: var(--color-verde-oscuro);
+}
+
+#nav-estadisticas.router-link-exact-active .nav-icon {
+  background: var(--color-rojo-claro);
+  color: var(--color-verde-oscuro);
+}
+
+#nav-ajustes.router-link-exact-active .nav-icon {
+  background: var(--color-azul);
+  color: var(--color-verde-oscuro);
+}
+
+#nav-asistente.router-link-exact-active .nav-icon {
+  background: var(--color-verde-claro);
+  color: var(--color-verde-oscuro);
 }
 
 .assistant {
-  margin-top: 24px;
+  margin-top: 55px;
+}
+
+#nav-logout{
+  margin-top: 120px;
 }
 
 .page-content {
