@@ -1,10 +1,12 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { CalendarDays, List, ChartNoAxesColumnIncreasing, Settings, MessageCircle, LogOut } from 'lucide-vue-next'
+
+const route = useRoute()
 
 // Definición de los enlaces de navegación del menú lateral
 const links = [
-  { id: 'calendario', to: '/', label: 'Calendario', icon: CalendarDays },
+  { id: 'calendario', to: '/calendario', label: 'Calendario', icon: CalendarDays },
   { id: 'tareas', to: '/tareas', label: 'Tareas', icon: List },
   { id: 'estadisticas', to: '/estadisticas', label: 'Estadísticas', icon: ChartNoAxesColumnIncreasing },
   { id: 'ajustes', to: '/ajustes', label: 'Ajustes', icon: Settings },
@@ -14,7 +16,9 @@ const links = [
 #CONTENIDO-------------------------------------------------------------------------------
 
 <template>
-  <div class="app-layout">
+  <RouterView v-if="route.path === '/login'" /> <!-- Si la ruta es /login, muestra el componente de login -->
+
+  <div v-else class="app-layout"> <!-- De lo contrario, muestra el layout principal con el menu -->
     <header class="sidebar">
       <img alt="Logo" class="logo" src="./assets/logo_TFG.png" />
 
