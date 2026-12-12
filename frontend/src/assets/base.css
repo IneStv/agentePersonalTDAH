@@ -5,7 +5,7 @@
   --color-verde-oscuro:#394A40;
   --color-verde-claro:#DCE6D9;
 
-  --color-blaco-roto:#F5F2E9;
+  --color-blanco-roto:#F5F2E9;
   --color-blanco:#FFFFFF;
 
   --color-marron-oscuro:#6B5A45;
@@ -19,6 +19,20 @@
   --color-morado:#C4BBD0;
 
   --color-azul:#DCE4EA;
+
+  /* Tipografía */
+  --font-titulo: 'Plus Jakarta Sans', sans-serif;
+  --font-texto: 'Atkinson Hyperlegible', sans-serif;
+  --font-weight-normal: 400;
+  --font-weight-semiTitulos: 500;
+  --font-weight-titulos: 700;
+  --font-size-base: 16px;
+  --font-size-titulo: 50px;
+  --font-size-tareas: 16px;
+  --font-size-secundario: 14px;
+  --font-size-minimoMovil: 13px;
+  --font-size-registro: 25px;
+  --font-variant-numeric-tabular: tabular-nums;
 }
 
 /* semantic color variables for this project */
@@ -55,32 +69,45 @@
 *::after {
   box-sizing: border-box;
   margin: 0;
-  font-weight: normal;
+  font-weight: var(--font-weight-normal);
 }
 
 body {
   min-height: 100vh;
-  color: var(--color-text);
-  background: var(--color-background);
+  color: var(--color-verde-oscuro);
+  background: var(--color-blanco-roto);
   transition:
     color 0.5s,
     background-color 0.5s;
   line-height: 1.6;
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    'Fira Sans',
-    'Droid Sans',
-    'Helvetica Neue',
-    sans-serif;
-  font-size: 15px;
+  font-family: var(--font-texto);
+  font-size: var(--font-size-base);
+  font-variant-numeric: var(--font-variant-numeric-tabular);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-titulo);
+  font-weight: var(--font-weight-titulos);
+}
+
+.text-task {
+  font-size: var(--font-size-tareas);
+  font-weight: var(--font-weight-semiTitulos);
+}
+
+.text-secondary {
+  font-size: var(--font-size-secundario);
+  font-weight: var(--font-weight-normal);
+}
+
+.text-tabular-nums {
+  font-variant-numeric: var(--font-variant-numeric-tabular);
 }
