@@ -16,7 +16,7 @@ const links = [
 #CONTENIDO-------------------------------------------------------------------------------
 
 <template>
-  <RouterView v-if="route.path === '/login'" /> <!-- Si la ruta es /login, muestra el componente de login -->
+  <RouterView v-if="route.path === '/login' || route.path === '/registro'" /> <!-- Si la ruta es /login, muestra el componente de login -->
 
   <div v-else class="app-layout"> <!-- De lo contrario, muestra el layout principal con el menu -->
     <header class="sidebar">

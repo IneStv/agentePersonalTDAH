@@ -6,6 +6,8 @@ const username = ref('')
 const password = ref('')
 </script>
 
+#CONTENIDO-------------------------------------------------------------------------------
+
 <template>
   <main class="login-page">
     <section class="login-form-section" aria-labelledby="login-title">
@@ -43,10 +45,12 @@ const password = ref('')
 
     <aside class="register-section">
       <p>¿No tienes cuenta?</p>
-      <button type="button" class="register-button">Regístrate</button>
+      <router-link to="/registro" class="register-button">Regístrate</router-link>
     </aside>
   </main>
 </template>
+
+#ESTILO-------------------------------------------------------------------------------
 
 <style scoped>
 .login-page {
@@ -159,10 +163,20 @@ const password = ref('')
 }
 
 .register-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-top: 12px;
   border: 2px solid var(--color-blanco);
   padding: 10px 26px;
   background: transparent;
+  text-decoration: none;
+  font-size: var(--font-size-base);
+}
+
+.register-button:hover {
+  background: var(--color-blanco);
+  color: var(--color-verde-oscuro);
 }
 
 @media (max-width: 760px) {
