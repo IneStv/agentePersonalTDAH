@@ -65,23 +65,22 @@ const links = [
 
 .sidebar {
   display: flex;
-  flex: 0 0 100px;
+  flex: 0 0 6.25rem;
   flex-direction: column;
   align-items: center;
   height: 100%;
   min-height: 0;
-  padding: 12px 8px;
+  padding: 0.75rem 0.5rem;
   background: var(--color-verde-oscuro);
 }
 
 .logo {
   display: block;
-  width: 94px;
-  height: 94px;
-  margin-bottom: 28px;
+  width: 5.875rem;
+  height: 5.875rem;
   object-fit: contain;
-  border-radius: 12px;
-  margin-top: 20px;
+  border-radius: 0.75rem;
+  margin-top: 0.3125rem;
 }
 
 nav {
@@ -89,20 +88,20 @@ nav {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 22px;
-  padding-top: 30px;
+  gap: 1.375rem;
+  padding-top: 1.875rem;
 }
 
 .nav-link {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 0.25rem;
   width: 100%;
   padding: 0;
   border: 0;
   color: var(--color-blanco);
-  font-size: 13px;
+  font-size: 0.8125rem;
   text-decoration: none;
 }
 
@@ -112,10 +111,10 @@ nav {
 }
 
 .nav-icon {
-  width: 45px;
-  height: 45px;
-  padding: 10px;
-  border-radius: 14px;
+  width: 2.8125rem;
+  height: 2.8125rem;
+  padding: 0.625rem;
+  border-radius: 0.875rem;
   color: var(--color-blanco);
   background: var(--color-verde-principal);
 }
@@ -146,11 +145,11 @@ nav {
 }
 
 .assistant {
-  margin-top: 55px;
+  margin-top: 1.5625rem;
 }
 
 #nav-logout{
-  margin-top: 120px;
+  margin-top: 0.3125rem;
 }
 
 .page-content {
@@ -158,13 +157,13 @@ nav {
   height: 100%;
   min-width: 0;
   min-height: 0;
-  padding: 24px;
+  padding: 1.5rem;
   overflow-y: auto;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
   .page-content {
-    padding: 32px;
+    padding: 2rem;
   }
 }
 </style>
