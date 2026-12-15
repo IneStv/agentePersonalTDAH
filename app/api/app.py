@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, FastAPI
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.api.auth import router as auth_router
 from app.api.event import router as event_router
 from app.api.event_status import router as event_status_router
 from app.api.event_type import router as event_type_router
@@ -16,6 +17,7 @@ app = FastAPI(title=settings.APP_NAME)
 api_router = APIRouter(prefix=settings.API_PREFIX)
 
 # Incluir routers
+api_router.include_router(auth_router)
 api_router.include_router(event_router)
 api_router.include_router(event_status_router)
 api_router.include_router(event_type_router)
