@@ -125,10 +125,14 @@ alembic history
 
 ## 🌐 Endpoints Principales
 
+- `POST /api/auth/register` - Registra una cuenta con email y contraseña; el nombre de usuario es opcional
+- `POST /api/auth/login` - Inicia sesión y devuelve un token Bearer
 - `GET /api/` - Información de la API
 - `GET /api/health` - Estado de la aplicación y base de datos
 - `GET /api/docs` - Documentación interactiva (Swagger)
 - `GET /mcp/` - Endpoint MCP para LLMs
+
+Las contraseñas se guardan como hashes y las sesiones guardan el hash del token.
 
 ## 📝 Variables de Entorno
 

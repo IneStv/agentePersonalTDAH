@@ -4,7 +4,11 @@ from app.models import Event, Habit, Metrics, User, UserSession
 
 
 def test_user_can_have_multiple_sessions(db_session):
-    user = User(email="test@example.com", password_hash="hashed-password")
+    user = User(
+        username="testuser",
+        email="test@example.com",
+        password_hash="hashed-password",
+    )
     user.sessions.extend(
         [
             UserSession(
@@ -24,6 +28,7 @@ def test_user_can_have_multiple_sessions(db_session):
 
     assert len(user.sessions) == 2
     assert all(session.user_id == user.id for session in user.sessions)
+    assert user.username == "testuser"
 
 
 def test_events_habits_and_metrics_can_belong_to_a_user(db_session):

@@ -6,6 +6,8 @@ const username = ref('')
 const password = ref('')
 </script>
 
+#CONTENIDO-------------------------------------------------------------------------------
+
 <template>
   <main class="login-page">
     <section class="login-form-section" aria-labelledby="login-title">
@@ -43,10 +45,12 @@ const password = ref('')
 
     <aside class="register-section">
       <p>¿No tienes cuenta?</p>
-      <button type="button" class="register-button">Regístrate</button>
+      <router-link to="/registro" class="register-button">Regístrate</router-link>
     </aside>
   </main>
 </template>
+
+#ESTILO-------------------------------------------------------------------------------
 
 <style scoped>
 .login-page {
@@ -54,7 +58,6 @@ const password = ref('')
   display: grid; /*Dividimos la página en dos columnas */
   grid-template-columns: 70% 30%;
   min-height: 100vh;
-  overflow: hidden;
   background: var(--color-blanco-roto);
 }
 
@@ -77,37 +80,37 @@ const password = ref('')
 
 .login-form-section {
   min-width: 0;
-  padding: 38px 5% 38px 4.7%;
+  padding: 2.375rem 5% 2.375rem 4.7%;
 }
 
 .logo {
-  width: 100px;
-  height: 100px;
+  width: 6.25rem;
+  height: 6.25rem;
   object-fit: contain;
-  border-radius: 12px;
+  border-radius: 0.75rem;
 }
 
 .login-form {
-  width: min(290px, 50%);
-  margin-top: 120px;
+  width: min(18.125rem, 100%);
+  margin-top: 3.125rem;
   margin-left: 15%;
 }
 
 .login-form h1 {
-  margin-bottom: 16px;
+  margin-bottom: 1rem;
   color: var(--color-verde-oscuro);
-  font-size: var(--font-size-titulo);
+  font-size: clamp(2.25rem, 6vw, var(--font-size-titulo));
   font-weight: var(--font-weight-titulos);
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  margin-bottom: 14px;
+  margin-bottom: 0.875rem;
 }
 
 .form-group label {
-  margin-bottom: 4px;
+  margin-bottom: 0.25rem;
   color: var(--color-verde-oscuro);
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-titulos);
@@ -115,10 +118,10 @@ const password = ref('')
 
 .form-group input {
   width: 100%;
-  height: 42px;
-  border: 1px solid var(--color-azul);
-  border-radius: 10px;
-  padding: 0 14px;
+  height: 2.625rem;
+  border: 0.0625rem solid var(--color-azul);
+  border-radius: 0.625rem;
+  padding: 0 0.875rem;
   color: var(--color-verde-oscuro);
   background: var(--color-blanco);
   outline: none;
@@ -127,12 +130,12 @@ const password = ref('')
 
 .form-group input:focus {
   border-color: var(--color-verde-principal);
-  box-shadow: 0 0 0 3px rgba(113, 140, 120, 0.18);
+  box-shadow: 0 0 0 0.1875rem rgba(113, 140, 120, 0.18);
 }
 
 .login-form button,
 .register-button {
-  border-radius: 999px;
+  border-radius: 999rem;
   color: var(--color-blanco);
   cursor: pointer;
   font-weight: var(--font-weight-titulos);
@@ -141,8 +144,8 @@ const password = ref('')
 
 .login-form button {
   width: 100%;
-  height: 42px;
-  margin-top: 2px;
+  height: 2.625rem;
+  margin-top: 0.125rem;
   border: 0;
   background: var(--color-verde-oscuro);
 }
@@ -152,43 +155,53 @@ const password = ref('')
   align-items: center;
   align-self: start;
   flex-direction: column;
-  padding-top: 400px;
-  padding-right: 200px;
+  padding-top: clamp(8rem, 42vh, 20.3125rem);
+  padding-right: clamp(0rem, 15vw, 12.5rem);
   color: var(--color-blanco);
-  font-size: var(--font-size-registro);
+  font-size: clamp(1.125rem, 2.5vw, var(--font-size-registro));
 }
 
 .register-button {
-  margin-top: 12px;
-  border: 2px solid var(--color-blanco);
-  padding: 10px 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.75rem;
+  border: 0.125rem solid var(--color-blanco);
+  padding: 0.625rem 1.625rem;
   background: transparent;
+  text-decoration: none;
+  font-size: var(--font-size-base);
 }
 
-@media (max-width: 760px) {
+.register-button:hover {
+  background: var(--color-blanco);
+  color: var(--color-verde-oscuro);
+}
+
+@media (max-width: 47.5rem) {
   .login-page {
     grid-template-columns: 1fr;
   }
 
   .login-page::after {
     inset: auto 0 0;
-    height: 210px;
+    height: 13.125rem;
     clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 100%);
   }
 
   .login-form-section {
-    padding: 24px 8%;
+    padding: 1.5rem 8%;
   }
 
   .login-form {
-    width: min(360px, 100%);
-    margin: 70px auto 0;
+    width: min(22.5rem, 100%);
+    margin: 4.375rem auto 0;
   }
 
   .register-section {
     position: absolute;
     right: 0;
-    bottom: 35px;
+    bottom: 2.1875rem;
     left: 0;
     padding: 0;
   }

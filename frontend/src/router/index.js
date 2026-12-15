@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import LoginView from '../views/Login.vue'
+import RegistroView from '../views/Registro.vue'
 import CalendarioView from '../views/Calendario.vue'
 
 const router = createRouter({
@@ -12,6 +13,11 @@ const router = createRouter({
     {
       path: '/login',
       component: LoginView,
+    },
+    {
+      path: '/registro',
+      name: 'registro',
+      component: RegistroView,
     },
     {
       path: '/calendario',

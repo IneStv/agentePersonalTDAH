@@ -26,8 +26,8 @@ class Settings(BaseSettings):
     @property
     def DATABASE_URL(self) -> str:
         return (
-            f"mysql+pymysql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
-            f"@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}?charset=utf8mb4"
+            f"postgresql+psycopg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
+            f"@{self.POSTGRES_SERVER}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
 
     # Configuración de seguridad
@@ -36,7 +36,9 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
     # CORS - como string separado por comas
-    BACKEND_CORS_ORIGINS: str = "http://localhost:3000,http://localhost:8000"
+    BACKEND_CORS_ORIGINS: str = (
+        "http://localhost:3000,http://localhost:5173,http://localhost:8000"
+    )
 
     @property
     def CORS_ORIGINS_LIST(self) -> list[str]:

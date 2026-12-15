@@ -26,12 +26,12 @@
   --font-weight-normal: 400;
   --font-weight-semiTitulos: 500;
   --font-weight-titulos: 700;
-  --font-size-base: 16px;
-  --font-size-titulo: 50px;
-  --font-size-tareas: 16px;
-  --font-size-secundario: 14px;
-  --font-size-minimoMovil: 13px;
-  --font-size-registro: 25px;
+  --font-size-base: 1rem;
+  --font-size-titulo: 3.125rem;
+  --font-size-tareas: 1rem;
+  --font-size-secundario: 0.875rem;
+  --font-size-minimoMovil: 0.8125rem;
+  --font-size-registro: 1.5625rem;
   --font-variant-numeric-tabular: tabular-nums;
 }
 
@@ -47,7 +47,7 @@
   --color-heading: var(--vt-c-text-light-1);
   --color-text: var(--vt-c-text-light-1);
 
-  --section-gap: 160px;
+  --section-gap: 10rem;
 }
 
 @media (prefers-color-scheme: dark) {
