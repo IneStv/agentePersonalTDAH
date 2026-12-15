@@ -36,7 +36,9 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
 
     # CORS - como string separado por comas
-    BACKEND_CORS_ORIGINS: str = "http://localhost:3000,http://localhost:8000"
+    BACKEND_CORS_ORIGINS: str = (
+        "http://localhost:3000,http://localhost:5173,http://localhost:8000"
+    )
 
     @property
     def CORS_ORIGINS_LIST(self) -> list[str]:

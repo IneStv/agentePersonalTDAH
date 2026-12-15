@@ -33,7 +33,7 @@ def setup_cors(app: FastAPI) -> None:
         allow_headers=["*"],  # Permitir todos los headers
     )
 
-    print(f"🌐 CORS configurado para: {', '.join(origins)}")
+    print(f"CORS configurado para: {', '.join(origins)}")
 
 
 # Ejemplo de configuración más restrictiva para producción

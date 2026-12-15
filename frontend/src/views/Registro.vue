@@ -1,9 +1,97 @@
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter();
 
 const username = ref('')
 const email = ref('')
 const password = ref('')
+
+const emailError = ref('')
+const passwordError = ref('')
+const nameError = ref('')
+const serverError = ref('')
+const loading = ref(false)
+
+const API_URL = 'http://localhost:8000/api' // URL del backend
+
+function validateEmail() {
+  const value = email.value.trim().toLowerCase()
+
+  if (!value) {
+    emailError.value = 'El email es obligatorio'
+  } else if (value.length > 255) {
+    emailError.value = 'El email no puede superar los 255 caracteres'
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    emailError.value = 'Introduce un email válido'
+  } else {
+    emailError.value = ''
+  }
+}
+
+function validateUsername() {
+  const value = username.value.trim()
+
+  if (value.length > 50) {
+    nameError.value = 'El nombre de usuario no puede superar los 50 caracteres'
+  } else {
+    nameError.value = ''
+  }
+}
+
+function validatePassword() {
+  const length = password.value.length
+
+  if (length === 0) {
+    passwordError.value = 'La contraseña es obligatoria'
+  } else if (length < 8) {
+    passwordError.value = 'La contraseña debe tener al menos 8 caracteres'
+  } else if (length > 128) {
+    passwordError.value = 'La contraseña no puede superar los 128 caracteres'
+  } else {
+    passwordError.value = ''
+  }
+}
+
+async function registerUser(){
+  serverError.value = ''
+
+  validateEmail()
+  validatePassword()
+  validateUsername()
+
+  if (emailError.value || passwordError.value || nameError.value) return
+
+  loading.value = true
+  try {
+    const response = await fetch(`${API_URL}/auth/register`, {
+      method:'POST',
+      headers: {'Content-type': 'application/json'}, //Formato en el que se envían los datos al backend
+      body: JSON.stringify({ //Convertimos los daots que hemos cogido a través de Java Script y los pasamos a a JSON
+        username: username.value,
+        email: email.value,
+        password: password.value,
+      }),
+    })
+
+    const data = await response.json().catch(() =>({})) //Si no se puede parsear la respuesta a JSON, devolvemos un objeto vacío
+
+    if(!response.ok){
+       throw new Error(typeof data.detail === 'string' ? data.detail : 'Error en la solicitud de registro')
+    }
+    router.push('/login') //Redirigimos al usuario a la página de login después de registrarse correctamente
+  } catch (err) {
+    serverError.value = err.message || 'Error en la solicitud de registro'
+  }
+  finally {
+    loading.value = false
+  }
+}
+
+
+
+
 </script>
 
 #CONTENIDO-------------------------------------------------------------------------------
@@ -18,7 +106,7 @@ const password = ref('')
     <section class="register-form-section" aria-labelledby="register-title">
       <img alt="Logo" class="logo" src="../assets/logo_TFG.png" />
 
-      <form class="register-form" @submit.prevent>
+      <form class="register-form" @submit.prevent="registerUser" novalidate> <!-- //Quitamos la validación del propio navegador para poder mostrar nuestros propios mensajes de error -->
         <h1 id="register-title">Registro</h1>
 
         <div class="form-group">
@@ -30,7 +118,11 @@ const password = ref('')
             placeholder="Tu nombre de usuario"
             autocomplete="username"
             required
-          />
+            :class="{ invalid: nameError }"
+            :aria-invalid="!!nameError"
+            :aria-describedby="nameError ? 'username-error' : undefined"
+          /> <!-- //Si hay error, asociamos el mensaje de error con aria-invalid al input y lo asociamos al input a través del aria-describedby -->
+          <p v-if="nameError" id="username-error" class="error-message" role="alert">{{ nameError }}</p> <!-- //Si hay error, mostramos el mensaje de error y lo asociamos al input a través del aria-describedby -->
         </div>
 
         <div class="form-group">
@@ -42,7 +134,11 @@ const password = ref('')
             placeholder="nombre@correo.com"
             autocomplete="email"
             required
+            :class="{ invalid: emailError }"
+            :aria-invalid="!!emailError"
+            :aria-describedby="emailError ? 'email-error' : undefined"
           />
+          <p v-if="emailError" id="email-error" class="error-message" role="alert">{{ emailError }}</p>
         </div>
 
         <div class="form-group">
@@ -53,10 +149,17 @@ const password = ref('')
             type="password"
             autocomplete="new-password"
             required
+            :class="{ invalid: passwordError }"
+            :aria-invalid="!!passwordError"
+            :aria-describedby="passwordError ? 'password-error' : undefined"
           />
+          <p v-if="passwordError" id="password-error" class="error-message" role="alert">{{ passwordError }}</p>
         </div>
 
-        <button type="submit">Registrarse</button>
+        <button type="submit" :disabled="loading">
+          {{ loading ? 'Registrando...' : 'Registrarse' }}
+        </button>
+        <p v-if="serverError" class="error-message" role="alert">{{ serverError }}</p>
       </form>
     </section>
   </main>
@@ -187,6 +290,29 @@ const password = ref('')
   cursor: pointer;
   font-weight: var(--font-weight-titulos);
   text-transform: uppercase;
+}
+
+/* Borde rojo en el input */
+.form-group input.invalid {
+  border-color: var(--color-rojo-oscuro);
+}
+
+/* Mantiene el rojo aunque el input tenga el foco */
+.form-group input.invalid:focus {
+  border-color: var(--color-rojo-oscuro);
+  box-shadow: 0 0 0 3px rgba(176, 0, 32, 0.15);
+}
+
+/* Texto del mensaje de error */
+.error-message {
+  margin: 4px 0 0;
+  color: var(--color-rojo-oscuro);
+  font-size: 13px;
+}
+
+.register-form button:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 @media (max-width: 760px) {

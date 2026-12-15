@@ -5,6 +5,7 @@ from fastmcp import FastMCP
 import app.models as models
 from app.api.app import app as fastapi_app
 from app.core.config import settings
+from app.core.cors import setup_cors
 from app.core.database import Base, engine
 from app.initial import initialize_database
 from app.mcp.app import registerExtras
@@ -52,3 +53,4 @@ true_app = FastAPI(
     ],
     lifespan=mcp_app.lifespan,
 )
+setup_cors(true_app)

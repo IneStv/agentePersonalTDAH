@@ -43,6 +43,20 @@ def auth_client(auth_db_session):
         app.dependency_overrides.pop(get_db, None)
 
 
+def test_register_allows_vite_preflight(auth_client):
+    response = auth_client.options(
+        "/api/auth/register",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"
+
+
 def test_register_user_with_optional_username(auth_client, auth_db_session):
     response = auth_client.post(
         "/api/auth/register",

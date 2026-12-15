@@ -11,9 +11,11 @@ from app.api.metrics import router as metrics_router
 from app.api.repetition import router as repetition_router
 from app.api.task_list import router as task_list_router
 from app.core.config import settings
+from app.core.cors import setup_cors
 from app.core.database import get_db
 
 app = FastAPI(title=settings.APP_NAME)
+setup_cors(app)
 api_router = APIRouter(prefix=settings.API_PREFIX)
 
 # Incluir routers
