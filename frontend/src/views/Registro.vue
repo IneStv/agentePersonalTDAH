@@ -197,8 +197,8 @@ async function registerUser(){
   display: flex;
   align-items: center;
   flex-direction: column;
-  padding-top: 390px;
-  padding-left: 40px;
+  padding-top: clamp(8rem, 42vh, 20rem);
+  padding-left: clamp(1.5rem, 3vw, 2.5rem);
   color: var(--color-blanco);
   font-size: var(--font-size-registro);
 }
@@ -207,10 +207,10 @@ async function registerUser(){
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: 12px;
-  border: 2px solid var(--color-blanco);
-  border-radius: 999px;
-  padding: 10px 26px;
+  margin-top: 0.75rem;
+  border: 0.125rem solid var(--color-blanco);
+  border-radius: 999rem;
+  padding: 0.625rem 1.625rem;
   color: var(--color-blanco);
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-titulos);
@@ -225,25 +225,25 @@ async function registerUser(){
 
 .register-form-section {
   min-width: 0;
-  padding: 40px 12%;
+  padding: 2.5rem 12%;
 }
 
 .logo {
   display: block;
-  width: 100px;
-  height: 100px;
+  width: 6.25rem;
+  height: 6.25rem;
   margin-left: auto;
   object-fit: contain;
-  border-radius: 12px;
+  border-radius: 0.75rem;
 }
 
 .register-form {
-  width: min(315px, 100%);
-  margin: 90px auto 0;
+  width: min(19.6875rem, 100%);
+  margin: 2.1875rem auto 0;
 }
 
 .register-form h1 {
-  margin-bottom: 12px;
+  margin-bottom: 0.75rem;
   color: var(--color-verde-oscuro);
   font-size: var(--font-size-titulo);
   font-weight: var(--font-weight-titulos);
@@ -252,11 +252,11 @@ async function registerUser(){
 .form-group {
   display: flex;
   flex-direction: column;
-  margin-bottom: 14px;
+  margin-bottom: 0.875rem;
 }
 
 .form-group label {
-  margin-bottom: 4px;
+  margin-bottom: 0.25rem;
   color: var(--color-verde-oscuro);
   font-size: var(--font-size-base);
   font-weight: var(--font-weight-titulos);
@@ -264,10 +264,10 @@ async function registerUser(){
 
 .form-group input {
   width: 100%;
-  height: 42px;
-  border: 1px solid var(--color-azul);
-  border-radius: 10px;
-  padding: 0 14px;
+  height: 2.625rem;
+  border: 0.0625rem solid var(--color-azul);
+  border-radius: 0.625rem;
+  padding: 0 0.875rem;
   color: var(--color-verde-oscuro);
   background: var(--color-blanco);
   font-size: var(--font-size-base);
@@ -276,15 +276,15 @@ async function registerUser(){
 
 .form-group input:focus {
   border-color: var(--color-verde-principal);
-  box-shadow: 0 0 0 3px rgba(113, 140, 120, 0.18);
+  box-shadow: 0 0 0 0.1875rem rgba(113, 140, 120, 0.18);
 }
 
 .register-form button {
   width: 100%;
-  height: 42px;
-  margin-top: 2px;
+  height: 2.625rem;
+  margin-top: 0.125rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: 999rem;
   color: var(--color-blanco);
   background: var(--color-verde-oscuro);
   cursor: pointer;
@@ -300,14 +300,14 @@ async function registerUser(){
 /* Mantiene el rojo aunque el input tenga el foco */
 .form-group input.invalid:focus {
   border-color: var(--color-rojo-oscuro);
-  box-shadow: 0 0 0 3px rgba(176, 0, 32, 0.15);
+  box-shadow: 0 0 0 0.1875rem rgba(176, 0, 32, 0.15);
 }
 
 /* Texto del mensaje de error */
 .error-message {
-  margin: 4px 0 0;
+  margin: 0.25rem 0 0;
   color: var(--color-rojo-oscuro);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .register-form button:disabled {
@@ -315,39 +315,39 @@ async function registerUser(){
   opacity: 0.7;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 47.5rem) {
   .register-page {
     grid-template-columns: 1fr;
   }
 
   .register-page::after {
     inset: auto 0 0;
-    height: 180px;
+    height: 11.25rem;
     clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 100%);
   }
 
   .register-form-section {
-    padding: 24px 8%;
+    padding: 1.5rem 8%;
   }
 
   .logo {
-    width: 50px;
-    height: 50px;
+    width: 3.125rem;
+    height: 3.125rem;
   }
 
   .register-form {
-    width: min(360px, 100%);
-    margin: 40px auto 0;
+    width: min(22.5rem, 100%);
+    margin: 2.5rem auto 0;
   }
 
   .register-form h1 {
-    font-size: 36px;
+    font-size: 2.25rem;
   }
 
   .login-section {
     position: absolute;
     right: 0;
-    bottom: 30px;
+    bottom: 1.875rem;
     left: 0;
     padding: 0;
     font-size: var(--font-size-base);
