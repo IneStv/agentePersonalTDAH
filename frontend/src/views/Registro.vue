@@ -232,7 +232,6 @@ async function registerUser(){
   display: block;
   width: 6.25rem;
   height: 6.25rem;
-  margin-left: auto;
   object-fit: contain;
   border-radius: 0.75rem;
 }
@@ -307,7 +306,7 @@ async function registerUser(){
 .error-message {
   margin: 0.25rem 0 0;
   color: var(--color-rojo-oscuro);
-  font-size: 0.8125rem;
+  font-size: 1rem;
 }
 
 .register-form button:disabled {
@@ -315,29 +314,27 @@ async function registerUser(){
   opacity: 0.7;
 }
 
+/*ESTILO RESPONSIVE ---------------------------------------------------------------------*/
+
 @media (max-width: 47.5rem) {
   .register-page {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
   }
 
   .register-page::after {
     inset: auto 0 0;
     height: 11.25rem;
-    clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 100%);
+    clip-path: none;
   }
 
   .register-form-section {
     padding: 1.5rem 8%;
   }
 
-  .logo {
-    width: 3.125rem;
-    height: 3.125rem;
-  }
-
   .register-form {
     width: min(22.5rem, 100%);
-    margin: 2.5rem auto 0;
+    margin: 3.5rem auto 0;
   }
 
   .register-form h1 {
@@ -347,7 +344,7 @@ async function registerUser(){
   .login-section {
     position: absolute;
     right: 0;
-    bottom: 1.875rem;
+    bottom: 2.9rem;
     left: 0;
     padding: 0;
     font-size: var(--font-size-base);
