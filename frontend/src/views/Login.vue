@@ -101,7 +101,7 @@ async function loginUser(){
   </main>
 </template>
 
-#ESTILO-------------------------------------------------------------------------------
+/* ESTILO-------------------------------------------------------------------------------
 
 <style scoped>
 .login-page {
@@ -235,15 +235,18 @@ async function loginUser(){
   color: var(--color-verde-oscuro);
 }
 
+/* ESTILO RESPONSIVE---------------------------------------------------------------- */
+
 @media (max-width: 47.5rem) {
   .login-page {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
   }
 
   .login-page::after {
     inset: auto 0 0;
     height: 13.125rem;
-    clip-path: polygon(0 38%, 100% 0, 100% 100%, 0 100%);
+    clip-path: none;
   }
 
   .login-form-section {
@@ -252,15 +255,16 @@ async function loginUser(){
 
   .login-form {
     width: min(22.5rem, 100%);
-    margin: 4.375rem auto 0;
+    margin: 5.5rem auto 0;
   }
 
   .register-section {
     position: absolute;
     right: 0;
-    bottom: 2.1875rem;
+    bottom: 3.7rem;
     left: 0;
     padding: 0;
   }
+
 }
 </style>
