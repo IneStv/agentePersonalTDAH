@@ -1,9 +1,57 @@
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 
-// Guardamos lo que el usaurio escribe en los campos de email y contraseña
-const username = ref('')
+const router = useRouter()
+
+const email = ref('')
 const password = ref('')
+
+const errorLogin = ref('')
+const serverError = ref('')
+
+const loading = ref(false)
+const API_URL = 'http://localhost:8000/api' // URL del backend
+
+async function loginUser(){
+  serverError.value = ''
+  errorLogin.value = ''
+
+  loading.value = true
+  try{
+    const response = await fetch(`${API_URL}/auth/login`,{
+      method: 'POST',
+      headers:{
+        'Content-Type': 'application/json'
+      },
+      body:JSON.stringify({
+        email: email.value,
+        password: password.value,
+      }),
+    })
+
+    const data = await response.json().catch(() =>({}))
+    if(!response.ok){
+      if(response.status === 401){
+        errorLogin.value = 'Email o contraseña incorrectos'
+      } else {
+        serverError.value = data.message || 'Error del servidor. Por favor, inténtalo de nuevo más tarde.'
+      }
+    } else {
+      // Guardar el token en localStorage
+      localStorage.setItem('token', data.token)
+      // Redirigir al usuario a la página principal
+      router.push('/calendario')
+    }
+  }
+  catch(err){
+    serverError.value = 'Error del servidor. Por favor, inténtalo de nuevo más tarde.'
+  }
+  finally{
+    loading.value = false
+  }
+}
+
 </script>
 
 #CONTENIDO-------------------------------------------------------------------------------
@@ -13,14 +61,14 @@ const password = ref('')
     <section class="login-form-section" aria-labelledby="login-title">
       <img alt="Logo" class="logo" src="../assets/logo_TFG.png" />
 
-      <form class="login-form" @submit.prevent>
+      <form class="login-form" @submit.prevent="loginUser" novalidate>
         <h1 id="login-title">Login</h1>
 
         <div class="form-group">
-          <label for="username">Email</label> <!-- con v-model conectamos los campos -->
+          <label for="email">Email</label> <!-- con v-model conectamos los campos -->
           <input
-            id="username"
-            v-model="username" 
+            id="email"
+            v-model="email" 
             type="email"
             placeholder="nombre@correo.com"
             autocomplete="email"
@@ -38,6 +86,9 @@ const password = ref('')
             required
           />
         </div>
+
+        <p v-if="errorLogin" class="error-message" role="alert">{{ errorLogin }}</p>
+        <p v-if="serverError" class="error-message" role="alert">{{ serverError }}</p>
 
         <button type="submit">Entrar</button>
       </form>
@@ -131,6 +182,12 @@ const password = ref('')
 .form-group input:focus {
   border-color: var(--color-verde-principal);
   box-shadow: 0 0 0 0.1875rem rgba(113, 140, 120, 0.18);
+}
+
+.error-message {
+  margin: 0.25rem 0;
+  color: var(--color-rojo-oscuro);
+  font-size: 0.8125rem;
 }
 
 .login-form button,
