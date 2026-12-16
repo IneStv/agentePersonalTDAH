@@ -187,7 +187,7 @@ async function loginUser(){
 .error-message {
   margin: 0.25rem 0;
   color: var(--color-rojo-oscuro);
-  font-size: 0.8125rem;
+  font-size: 1rem;
 }
 
 .login-form button,
