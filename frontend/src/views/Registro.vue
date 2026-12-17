@@ -232,6 +232,7 @@ async function registerUser(){
   display: block;
   width: 6.25rem;
   height: 6.25rem;
+  margin-left: auto;
   object-fit: contain;
   border-radius: 0.75rem;
 }
